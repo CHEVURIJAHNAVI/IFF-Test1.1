@@ -1,0 +1,38 @@
+{
+  "status": "PASS",
+  "canonical_tables": 55,
+  "unchanged_csv_tables": 50,
+  "changed_csv_tables": {
+    "D15_material_plant_master.csv": {
+      "cols": [
+        "material_description"
+      ],
+      "changed_rows": 195
+    },
+    "D31_audit_event.csv": {
+      "cols": [
+        "payload_hash"
+      ],
+      "changed_rows": 36
+    },
+    "E03_run_manifest.csv": {
+      "cols": [
+        "input_hash"
+      ],
+      "changed_rows": 36
+    },
+    "X_source_record_manifest.csv": {
+      "cols": [
+        "source_hash"
+      ],
+      "changed_rows": 231
+    },
+    "X_source_snapshot_membership.csv": {
+      "cols": [
+        "membership_hash"
+      ],
+      "changed_rows": 36
+    }
+  },
+  "financial_quantities_costs_keys_dates_unchanged": true
+}

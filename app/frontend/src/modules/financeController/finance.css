@@ -1,0 +1,60 @@
+.fc {
+  container-type: inline-size;
+  --color-line: #e0e1e4;
+  --fc-bar: #858b93;
+  --fc-light: #c6cbd1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #24262b;
+}
+.fc-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
+  border-block: 1px solid var(--color-line);
+}
+.fc-cards > * {
+  padding: 1rem;
+  text-align: left;
+  min-width: 0;
+  border-left: 1px solid var(--color-line);
+}
+.fc-cards:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0,1fr)); }
+@container (max-width: 50rem) {
+  .fc-cards:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .fc-cards > :nth-child(3):not(:last-child) { border-left: 0; }
+}
+.fc-cards > :first-child { border-left: 0; }
+.fc-cards .tabular-nums {
+  font-size: clamp(1.15rem, 1.6vw, 1.5rem);
+  font-weight: 500;
+  margin: .25rem 0;
+  letter-spacing: -.03em;
+}
+.fc-cards > :first-child .tabular-nums { color: var(--color-wine); }
+.fc-cards button:hover { background: var(--color-rosewash); }
+.fc .text-muted { color: #515660; }
+.fc .fc-views { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; border-bottom: 1px solid var(--color-line); }
+.fc .fc-views button { padding-block: .65rem; border-bottom: 2px solid transparent; }
+.fc .fc-views button[aria-pressed=true] { color: var(--color-wine); border-color: currentColor; font-weight: 500; }
+.fc .fc-views button:hover { text-decoration: underline; }
+.fc td button { white-space: normal; }
+.fc td:first-child { min-width: 8rem; }
+.fc dialog > div > div:first-child { position: sticky; top: 0; background: white; z-index: 1; padding-block: .5rem; }
+.fc :is(button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-wine);
+  outline-offset: 2px;
+}
+.fc button:disabled { cursor: default; }
+.fc table { min-width: max-content; }
+.fc td button { overflow-wrap: anywhere; }
+.fc td { max-width: 22rem; }
+.fc :is(td, th) { overflow-wrap: normal; }
+.fc :is(h2, th) { font-weight: 500; }
+.fc dialog { overscroll-behavior: contain; }
+.fc dialog::backdrop { background: rgb(35 19 27 / 35%); }
+@media (max-width: 640px) {
+  .fc-cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .fc-cards > * { padding: .75rem .5rem; border: 0; }
+  .fc-cards > :nth-child(3):last-child { grid-column: span 2; border-top: 1px solid var(--color-line); }
+  .fc input, .fc select, .fc textarea { max-width: 100%; }
+}

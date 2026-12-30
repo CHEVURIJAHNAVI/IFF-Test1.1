@@ -1,0 +1,111 @@
+ipc,material_type,flavor_family,previous_description,new_description,name_status
+DEMO-FG-001,FG,Citrus,Demo Citrus flavor compound A,Citrus Flavor for Carbonated Drinks,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-002,FG,Citrus,Demo Citrus flavor compound B,Citrus Flavor for Juice Drinks,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-003,FG,Vanilla,Demo Vanilla flavor compound A,Creamy Vanilla Flavor for Dairy Drinks,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-004,FG,Vanilla,Demo Vanilla flavor compound B,Vanilla–Caramel Flavor for Desserts,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-005,FG,Berry,Demo Berry flavor compound A,Mixed Berry Flavor for Fruit Drinks,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-006,FG,Berry,Demo Berry flavor compound B,Mixed Berry Flavor for Yogurt,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-007,FG,Tropical,Demo Tropical flavor compound A,Tropical Fruit Flavor for Juice Drinks,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-008,FG,Tropical,Demo Tropical flavor compound B,Tropical Fruit Flavor for Frozen Desserts,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-009,FG,Apple,Demo Apple flavor compound A,Apple–Pear Flavor for Fruit Drinks,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-010,FG,Apple,Demo Apple flavor compound B,Apple–Pear Flavor for Confectionery,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-011,FG,Mint,Demo Mint flavor compound A,Cooling Mint Flavor for Confectionery,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-012,FG,Mint,Demo Mint flavor compound B,Cooling Mint Flavor for Beverages,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-013,FG,Tea,Demo Tea flavor compound A,Lemon Tea Flavor for Ready-to-Drink Tea,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-014,FG,Tea,Demo Tea flavor compound B,Lemon Tea Flavor for Instant Drink Mixes,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-015,FG,Coffee,Demo Coffee flavor compound A,Creamy Mocha Flavor for Coffee Drinks,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-016,FG,Coffee,Demo Coffee flavor compound B,Creamy Mocha Flavor for Dairy Desserts,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-017,FG,Savory,Demo Savory flavor compound A,Savory Onion–Garlic Flavor for Instant Noodles,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-018,FG,Savory,Demo Savory flavor compound B,Savory Onion–Garlic Flavor for Snacks,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-019,FG,Spice,Demo Spice flavor compound A,Warm Spice Flavor for Chai Beverages,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-FG-020,FG,Spice,Demo Spice flavor compound B,Warm Spice Flavor for Bakery Products,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-001,RM,Citrus,Demo Citrus oil,Sweet Orange Peel Oil,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-002,RM,Citrus,Demo Orange extract,Orange Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-003,RM,Citrus,Demo Lemon essence,Lemon Essence,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-004,RM,Citrus,Demo Beverage carrier A,Gum Arabic (Citrus Emulsion Grade),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-005,RM,Citrus,Demo Fruit acid blend A,Citric Acid Blend (Citrus),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-006,RM,Citrus,Demo Citrus aroma base,Lime Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-007,RM,Vanilla,Demo Vanilla extract,Vanilla Bean Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-008,RM,Vanilla,Demo Vanillin blend,Vanillin Flavor Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-009,RM,Vanilla,Demo Cream flavor base,Sweet Cream Flavor Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-010,RM,Vanilla,Demo Beverage carrier B,Maltodextrin (Vanilla Flavor Carrier),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-011,RM,Vanilla,Demo Sweetness modifier B,Sweetness Enhancer (Vanilla),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-012,RM,Vanilla,Demo Caramel aroma,Caramel Flavor Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-013,RM,Berry,Demo Strawberry extract,Strawberry Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-014,RM,Berry,Demo Raspberry essence,Raspberry Essence,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-015,RM,Berry,Demo Berry aroma base,Mixed Berry Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-016,RM,Berry,Demo Fruit carrier C,Gum Arabic (Berry Flavor Carrier),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-017,RM,Berry,Demo Fruit acid blend C,Malic–Citric Acid Blend (Berry),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-018,RM,Berry,Demo Sweetness modifier C,Sweetness Enhancer (Berry),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-019,RM,Tropical,Demo Mango extract,Mango Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-020,RM,Tropical,Demo Pineapple essence,Pineapple Essence,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-021,RM,Tropical,Demo Passionfruit base,Passion Fruit Flavor Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-022,RM,Tropical,Demo Fruit carrier D,Maltodextrin (Tropical Fruit Carrier),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-023,RM,Tropical,Demo Fruit acid blend D,Citric–Malic Acid Blend (Tropical),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-024,RM,Tropical,Demo Tropical aroma,Guava Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-025,RM,Apple,Demo Apple extract,Apple Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-026,RM,Apple,Demo Green apple essence,Green Apple Essence,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-027,RM,Apple,Demo Pear aroma base,Pear Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-028,RM,Apple,Demo Fruit carrier E,Gum Arabic (Orchard Fruit Carrier),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-029,RM,Apple,Demo Fruit acid blend E,Malic Acid Blend (Orchard Fruit),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-030,RM,Apple,Demo Sweetness modifier E,Sweetness Enhancer (Apple),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-031,RM,Mint,Demo Peppermint oil,Peppermint Oil,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-032,RM,Mint,Demo Spearmint extract,Spearmint Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-033,RM,Mint,Demo Mint aroma base,Mint Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-034,RM,Mint,Demo Beverage carrier F,Maltodextrin (Mint Flavor Carrier),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-035,RM,Mint,Demo Cooling flavor base,Menthol Cooling Flavor Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-036,RM,Mint,Demo Herbal essence,Herbal Aroma Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-037,RM,Tea,Demo Black tea extract,Black Tea Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-038,RM,Tea,Demo Green tea extract,Green Tea Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-039,RM,Tea,Demo Tea aroma base,Tea Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-040,RM,Tea,Demo Beverage carrier G,Gum Arabic (Tea Flavor Carrier),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-041,RM,Tea,Demo Citrus note G,Lemon Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-042,RM,Tea,Demo Sweetness modifier G,Sweetness Enhancer (Tea),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-043,RM,Coffee,Demo Coffee extract,Coffee Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-044,RM,Coffee,Demo Roasted coffee base,Roasted Coffee Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-045,RM,Coffee,Demo Cocoa note,Cocoa Flavor Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-046,RM,Coffee,Demo Beverage carrier H,Maltodextrin (Coffee Flavor Carrier),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-047,RM,Coffee,Demo Cream note H,Milk Cream Flavor Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-048,RM,Coffee,Demo Caramel note H,Toasted Caramel Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-049,RM,Savory,Demo Onion extract,Onion Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-050,RM,Savory,Demo Garlic flavor base,Garlic Flavor Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-051,RM,Savory,Demo Yeast extract,Yeast Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-052,RM,Savory,Demo Savory carrier I,Maltodextrin (Savory Flavor Carrier),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-053,RM,Savory,Demo Umami blend,Umami Taste Enhancer Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-054,RM,Savory,Demo Roasted note,Roasted Onion Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-055,RM,Spice,Demo Ginger extract,Ginger Extract,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-056,RM,Spice,Demo Cinnamon flavor,Cinnamon Bark Flavor Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-057,RM,Spice,Demo Cardamom essence,Cardamom Essence,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-058,RM,Spice,Demo Spice carrier J,Maltodextrin (Spice Flavor Carrier),ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-059,RM,Spice,Demo Clove note,Clove Aroma Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-RM-060,RM,Spice,Demo Warm spice base,Warm Spice Aroma Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-001,SEMI,Citrus,Demo Citrus primary concentrate,Orange–Lemon Citrus Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-002,SEMI,Citrus,Demo Citrus secondary blend,Lime–Citric Beverage Emulsion,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-003,SEMI,Citrus,Demo Citrus compound base,Orange–Lemon–Lime Flavor Base,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-004,SEMI,Vanilla,Demo Vanilla primary concentrate,Vanilla–Cream Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-005,SEMI,Vanilla,Demo Vanilla secondary blend,Caramel Sweetness Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-006,SEMI,Vanilla,Demo Vanilla compound base,Creamy Vanilla Flavor Base,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-007,SEMI,Berry,Demo Berry primary concentrate,Strawberry–Raspberry Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-008,SEMI,Berry,Demo Berry secondary blend,Berry Acidity and Sweetness Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-009,SEMI,Berry,Demo Berry compound base,Mixed Berry Flavor Base,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-010,SEMI,Tropical,Demo Tropical primary concentrate,Mango–Pineapple–Passion Fruit Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-011,SEMI,Tropical,Demo Tropical secondary blend,Guava Tropical Fruit Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-012,SEMI,Tropical,Demo Tropical compound base,Tropical Fruit Flavor Base,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-013,SEMI,Apple,Demo Apple primary concentrate,Apple–Pear Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-014,SEMI,Apple,Demo Apple secondary blend,Green Apple Acidity and Sweetness Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-015,SEMI,Apple,Demo Apple compound base,Apple–Pear Flavor Base,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-016,SEMI,Mint,Demo Mint primary concentrate,Peppermint–Spearmint Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-017,SEMI,Mint,Demo Mint secondary blend,Menthol–Herbal Cooling Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-018,SEMI,Mint,Demo Mint compound base,Cooling Mint Flavor Base,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-019,SEMI,Tea,Demo Tea primary concentrate,Black–Green Tea Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-020,SEMI,Tea,Demo Tea secondary blend,Lemon Tea Sweetness Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-021,SEMI,Tea,Demo Tea compound base,Lemon Tea Flavor Base,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-022,SEMI,Coffee,Demo Coffee primary concentrate,Roasted Coffee–Cocoa Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-023,SEMI,Coffee,Demo Coffee secondary blend,Cream–Caramel Coffee Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-024,SEMI,Coffee,Demo Coffee compound base,Creamy Mocha Flavor Base,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-025,SEMI,Savory,Demo Savory primary concentrate,Onion–Garlic–Yeast Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-026,SEMI,Savory,Demo Savory secondary blend,Roasted Umami Seasoning Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-027,SEMI,Savory,Demo Savory compound base,Savory Onion–Garlic Flavor Base,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-028,SEMI,Spice,Demo Spice primary concentrate,Ginger–Cinnamon–Cardamom Concentrate,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-029,SEMI,Spice,Demo Spice secondary blend,Clove and Warm Spice Blend,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU
+DEMO-SEMI-030,SEMI,Spice,Demo Spice compound base,Warm Spice Flavor Base,ILLUSTRATIVE_IFF_RELEVANT_NOT_VERIFIED_SKU

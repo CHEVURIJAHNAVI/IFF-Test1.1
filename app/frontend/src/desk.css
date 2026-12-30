@@ -1,0 +1,29 @@
+.desk{font-size:14px;color:#202735;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.desk .sheet,.desk .context{border:1px solid #e4dfe1;border-radius:14px;background:white;padding:clamp(16px,2vw,26px);box-shadow:0 2px 5px #401b2805}
+.desk .context{background:#faf2f5;padding:14px 20px}
+.desk .context button{float:right}
+.desk .sheet h2{font-size:17px;font-weight:600;letter-spacing:-.025em;margin-bottom:14px}
+.desk .sheet p,.desk .context p,.desk .quiet{color:#606978;font-size:13px;line-height:1.6;margin:5px 0}
+.desk .line{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0}
+.desk .line>:first-child:not(svg){flex:1;min-width:150px}
+.desk .line>.link{margin-left:auto}
+.desk .link,.desk .act{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;padding:9px 12px;font-weight:600;font-size:13px;color:#721c3b}
+.desk .link:hover{background:#f6edf1}
+.desk .act{background:#701b39;color:white}
+.desk .act:hover{background:#54102a}
+.desk .act:disabled{opacity:.48;cursor:not-allowed}
+.desk .entry{border-top:1px solid #ece8ea;padding:13px 0;overflow-wrap:anywhere}
+.desk .tiles,.desk .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:10px;margin:10px 0}
+.desk .tiles>*{padding:16px;text-align:left;border:1px solid #e8e3e5;border-radius:11px;color:#545967}
+.desk .tiles button:hover{border-color:#853e57;background:#fffbfc}
+.desk .tiles svg{float:right;color:#872849}
+.desk .tiles b,.desk .tiles strong{display:block;margin-top:8px;color:#232333;font-weight:600}
+.desk .tiles strong{font-size:22px;font-variant-numeric:tabular-nums}
+.desk .facts{background:#f7f8fa;border-radius:8px;padding:14px}
+.desk .facts dt{text-transform:capitalize;font-size:12px;color:#586170}
+.desk .facts dd{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desk .sheet input,.desk .sheet textarea{width:100%;padding:11px;border:1px solid #d6d6de;border-radius:8px;margin:10px 0}
+.desk summary{cursor:pointer;color:#721c3b;font-weight:500}
+.desk .warn,.desk .ok{border-radius:8px;padding:12px;background:#fff1df;color:#86420c}
+.desk .ok{background:#e4f6ef;color:#135646}
+.desk :focus-visible{outline:2px solid #993357;outline-offset:3px}

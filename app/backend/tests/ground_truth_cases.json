@@ -1,0 +1,122 @@
+{
+  "dataset_source": "uc02-data-foundation/data",
+  "graph_totals": {
+    "demo": {
+      "nodes": 15,
+      "edges": 22,
+      "ic_transfer_lanes": 4,
+      "manufacturing_lanes": 9,
+      "planned_bom_lanes": 9,
+      "ic_transaction_rows": 72,
+      "process_order_rows": 90,
+      "bom_component_rows": 9,
+      "materials_total": 24,
+      "materials_active": 11,
+      "countries_total": 7,
+      "countries_active": 6
+    },
+    "extended": {
+      "nodes": 15,
+      "edges": 22,
+      "ic_transfer_lanes": 4,
+      "manufacturing_lanes": 9,
+      "planned_bom_lanes": 9,
+      "ic_transaction_rows": 2400,
+      "process_order_rows": 3000,
+      "bom_component_rows": 9,
+      "materials_total": 150,
+      "materials_active": 11,
+      "countries_total": 7,
+      "countries_active": 6
+    }
+  },
+  "f02_forward_rm001_p01": {
+    "start_node": "RM001::E01::P01",
+    "expected_nodes": [
+      "RM001::E01::P01",
+      "RM001::E03::P03",
+      "IM001::E03::P03",
+      "IM001::E04::P04",
+      "IM001::E05::P05",
+      "IM002::E04::P04",
+      "FG001::E04::P04",
+      "FG002::E05::P05"
+    ],
+    "expected_excluded_materials": ["RM002", "RM003", "RM004", "RM005", "RM006", "FG003"],
+    "expected_countries": ["US", "ID", "SG", "TH"],
+    "expected_entities": ["E01", "E03", "E04", "E05"],
+    "expected_plants": ["P01", "P03", "P04", "P05"],
+    "expected_finished_products": ["FG001", "FG002"],
+    "expected_intermediate_products": ["IM001", "IM002"],
+    "expected_actual_edges": [
+      "intercompany_transfer::RM001::E01::P01->RM001::E03::P03",
+      "manufacturing::RM001::E03::P03->IM001::E03::P03",
+      "intercompany_transfer::IM001::E03::P03->IM001::E04::P04",
+      "intercompany_transfer::IM001::E03::P03->IM001::E05::P05",
+      "manufacturing::IM001::E04::P04->IM002::E04::P04",
+      "manufacturing::IM002::E04::P04->FG001::E04::P04",
+      "manufacturing::IM001::E05::P05->FG002::E05::P05"
+    ],
+    "expected_planned_edges": [
+      "planned_bom::RM001::E03::P03->IM001::E03::P03",
+      "planned_bom::IM001::E04::P04->IM002::E04::P04",
+      "planned_bom::IM002::E04::P04->FG001::E04::P04",
+      "planned_bom::IM001::E05::P05->FG002::E05::P05"
+    ]
+  },
+  "f03_backward_fg001_p04": {
+    "start_node": "FG001::E04::P04",
+    "expected_nodes": [
+      "FG001::E04::P04",
+      "IM002::E04::P04",
+      "RM004::E04::P04",
+      "IM001::E04::P04",
+      "RM003::E04::P04",
+      "IM001::E03::P03",
+      "RM001::E03::P03",
+      "RM002::E03::P03",
+      "RM001::E01::P01",
+      "RM002::E02::P02"
+    ],
+    "expected_excluded_materials": ["RM005", "RM006", "FG002", "FG003"],
+    "expected_countries": ["US", "NL", "ID", "SG"],
+    "expected_entities": ["E01", "E02", "E03", "E04"],
+    "expected_plants": ["P01", "P02", "P03", "P04"],
+    "expected_raw_materials": ["RM001", "RM002", "RM003", "RM004"]
+  },
+  "f09_unrelated_fg003_p07": {
+    "start_node": "FG003::E07::P07",
+    "expected_nodes": ["RM006::E07::P07", "FG003::E07::P07"],
+    "expected_countries": ["MY"],
+    "expected_entities": ["E07"],
+    "expected_plants": ["P07"]
+  },
+  "f10_tp000002_impact": {
+    "transfer_price_id": "TP000002",
+    "material_id": "RM001",
+    "seller_entity_id": "E01",
+    "buyer_entity_id": "E03",
+    "source_plant_id": "P01",
+    "destination_plant_id": "P03",
+    "effective_date": "2026-04-01",
+    "expected_affected_nodes": [
+      "IM001::E03::P03",
+      "IM001::E04::P04",
+      "IM001::E05::P05",
+      "IM002::E04::P04",
+      "FG001::E04::P04",
+      "FG002::E05::P05"
+    ],
+    "expected_excluded_nodes": [
+      "RM002::E02::P02",
+      "RM002::E03::P03",
+      "RM003::E04::P04",
+      "RM004::E04::P04",
+      "RM005::E05::P05",
+      "RM006::E07::P07",
+      "FG003::E07::P07"
+    ],
+    "demo_min_transaction_date": "2026-04-01",
+    "demo_matching_trigger_transactions": 9
+  }
+}

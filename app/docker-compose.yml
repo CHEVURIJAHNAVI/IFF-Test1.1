@@ -1,0 +1,86 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-uc02}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-uc02_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-uc02_tp}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uc02 -d uc02_tp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    image: python:3.12-slim
+    working_dir: /app/backend
+    volumes:
+      - ./backend:/app/backend
+      - ./data:/app/data
+      - ../IFF_UC02_State2_Synthetic_Data:/app/state2_data:ro
+    environment:
+      - STATE2_DATA_ROOT=/app/state2_data
+      - DATABASE_URL=${DATABASE_URL:-postgresql+psycopg://uc02:uc02_secret@postgres:5432/uc02_tp}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - UC02_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    command: sh -c "pip install -r requirements.txt && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    image: python:3.12-slim
+    working_dir: /app/backend
+    volumes:
+      - ./backend:/app/backend
+      - ./data:/app/data
+      - ../IFF_UC02_State2_Synthetic_Data:/app/state2_data:ro
+    environment:
+      - STATE2_DATA_ROOT=/app/state2_data
+      - DATABASE_URL=${DATABASE_URL:-postgresql+psycopg://uc02:uc02_secret@postgres:5432/uc02_tp}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+    command: sh -c "pip install -r requirements.txt && python -m app.jobs.worker"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    image: node:22-alpine
+    working_dir: /app/frontend
+    volumes:
+      - ./frontend:/app/frontend
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  pg_data:
+  redis_data:

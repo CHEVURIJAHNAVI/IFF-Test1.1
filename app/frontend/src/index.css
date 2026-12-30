@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-wine: #711c3a;
+  --color-wine-hover: #59142c;
+  --color-wine-mid: #8d4961;
+  --color-rosewash: #f8f4f5;
+  --color-roseedge: #e3d1d8;
+  --color-navy: var(--color-wine);
+  --color-teal: var(--color-wine);
+  --color-teal-hover: var(--color-wine-hover);
+  --color-line: #e3d1d8;
+  --color-ink: #222222;
+  --color-muted: #666666;
+  --color-subtle: #faf9fa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  background-color: #fff;
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+.graph-dot-grid {
+  background-color: #ffffff;
+  background-image: radial-gradient(#e3d1d8 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

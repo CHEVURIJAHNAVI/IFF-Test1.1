@@ -30,8 +30,8 @@ def _b64u_decode(data: str) -> bytes:
     return base64.urlsafe_b64decode(data + pad)
 
 
-def _sign_session_id(jti: str, user_id: str, exp_epoch: int) -> str:
-    payload_b64 = _b64u_encode(json.dumps({"jti": jti, "sub": user_id, "exp": exp_epoch}, separators=(",", ":")).encode("utf-8"))
+def _sign_session_id(jti: str, user_id: str, exp_epoch: int, role_id: str = "") -> str:
+    payload_b64 = _b64u_encode(json.dumps({"jti": jti, "sub": user_id, "exp": exp_epoch, "rid": role_id}, separators=(",", ":")).encode("utf-8"))
     sig = hmac.new(_TOKEN_SECRET, payload_b64.encode("ascii"), hashlib.sha256).hexdigest()
     return f"s1.{payload_b64}.{sig}"
 
@@ -405,6 +405,42 @@ def _load_actor_from_db(
         conn.close()
 
 
+_REVOKED_TOKENS: set[str] = set()
+
+
+def _portable_demo_sessions() -> bool:
+    """Vercel instances do not share SQLite, so demo sessions must be restorable from the signed token."""
+    return (
+        bool(os.getenv("VERCEL"))
+        and bool(os.getenv("UC02_TOKEN_SECRET"))
+        and os.getenv("UC02_ENV", "development").strip().lower() != "production"
+        and os.getenv("UC02_ENABLE_DEMO_SWITCHER", "true").strip().lower() not in {"0", "false", "no"}
+    )
+
+
+def _restore_demo_session(conn: Any, session_token: str, claims: Dict[str, Any]) -> None:
+    """Recreate a session issued by another instance. Logout is only enforced on the instance that handled it."""
+    if session_token in _REVOKED_TOKENS:
+        return
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO auth_sessions (session_token, user_id, active_role_id, acting_mode, created_at, expires_at)
+        SELECT ?, u.user_id, ur.role_id, 'DEMO_PERSONA', ?, ?
+        FROM auth_users u
+        JOIN auth_user_roles ur ON ur.user_id = u.user_id
+        WHERE u.user_id = ? AND ur.role_id = ? AND u.is_active = 1
+        """,
+        (
+            session_token,
+            datetime.now(timezone.utc).isoformat(),
+            datetime.fromtimestamp(int(claims["exp"]), timezone.utc).isoformat(),
+            claims.get("sub"),
+            claims.get("rid"),
+        ),
+    )
+    conn.commit()
+
+
 def resolve_actor_from_token(session_token: str, correlation_id: str = "corr-local", db_path: Path = DEFAULT_DB_PATH) -> ActorContext:
     # 1. Signed UC02 Session Token (s1.<b64>.<sig>)
     if session_token.startswith("s1."):
@@ -424,17 +460,18 @@ def resolve_actor_from_token(session_token: str, correlation_id: str = "corr-loc
     else:
         raise HTTPException(status_code=401, detail="Invalid or unsigned session token.")
 
+    session_sql = """
+        SELECT s.user_id, s.acting_mode, s.expires_at, r.role_name
+        FROM auth_sessions s
+        JOIN auth_roles r ON r.role_id = s.active_role_id
+        WHERE s.session_token = ?
+    """
     conn = get_db_connection(db_path)
     try:
-        sess = conn.execute(
-            """
-            SELECT s.user_id, s.acting_mode, s.expires_at, r.role_name
-            FROM auth_sessions s
-            JOIN auth_roles r ON r.role_id = s.active_role_id
-            WHERE s.session_token = ?
-            """,
-            (session_token,),
-        ).fetchone()
+        sess = conn.execute(session_sql, (session_token,)).fetchone()
+        if not sess and _portable_demo_sessions():
+            _restore_demo_session(conn, session_token, claims)
+            sess = conn.execute(session_sql, (session_token,)).fetchone()
     finally:
         conn.close()
     if not sess:
@@ -515,7 +552,7 @@ def create_demo_session(
         now = datetime.now(timezone.utc)
         exp = now + timedelta(hours=12)
         jti = uuid.uuid4().hex
-        token = _sign_session_id(jti, user_id, int(exp.timestamp()))
+        token = _sign_session_id(jti, user_id, int(exp.timestamp()), chosen_id)
         conn.execute(
             "INSERT INTO auth_sessions (session_token, user_id, active_role_id, acting_mode, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
             (token, user_id, chosen_id, acting_mode, now.isoformat(), exp.isoformat()),
@@ -528,6 +565,8 @@ def create_demo_session(
 
 def revoke_session_token(session_token: str, db_path: Path = DEFAULT_DB_PATH) -> bool:
     """Revoke/delete a session token on logout."""
+    if _portable_demo_sessions():
+        _REVOKED_TOKENS.add(session_token)
     conn = get_db_connection(db_path)
     try:
         cur = conn.execute("DELETE FROM auth_sessions WHERE session_token = ?", (session_token,))
@@ -563,6 +602,10 @@ def switch_session_workspace(
                 status_code=403,
                 detail=f"Workspace switch denied: user '{sess['user_id']}' lacks role '{target_role_name}'.",
             )
+        if _portable_demo_sessions():
+            # Reissue the token so the new role is visible to every instance.
+            issued = create_demo_session(user_id=sess["user_id"], role_id=match["role_id"], db_path=db_path)
+            return {"session_token": issued["session_token"], "active_role_id": match["role_id"], "active_role": match["role_name"]}
         conn.execute(
             "UPDATE auth_sessions SET active_role_id = ? WHERE session_token = ?",
             (match["role_id"], session_token),

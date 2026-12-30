@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "buildCommand": "cd app/frontend && npm ci --include=dev && npm run build && rm -rf node_modules ../../public && cp -R dist ../../public",
+  "functions": {
+    "server.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{app/frontend/node_modules/**,app/frontend/src/**,app/backend/tests/**,public/**}"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "transfer_price": 100,
+    "seller_profit": 20,
+    "buyer_profit": 50,
+    "group_profit": 70
+  },
+  {
+    "transfer_price": 120,
+    "seller_profit": 40,
+    "buyer_profit": 30,
+    "group_profit": 70
+  }
+]

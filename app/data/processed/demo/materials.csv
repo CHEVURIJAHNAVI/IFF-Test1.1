@@ -1,0 +1,12 @@
+material_id,material_name,material_type,material_group,base_uom,active_status
+RM001,Citrus Oil 1,raw material,Flavor,kg,True
+RM002,Vanilla Extract 2,raw material,Flavor,kg,True
+RM003,Natural Flavor Base 3,raw material,Flavor,kg,True
+RM004,Maltodextrin 4,raw material,Flavor,kg,True
+RM005,Fruit Concentrate 5,raw material,Flavor,kg,True
+RM006,Aroma Compound 6,raw material,Flavor,kg,True
+IM001,Citrus Flavor Concentrate 1,intermediate product,Flavor,kg,True
+IM002,Encapsulated Flavor Powder 2,intermediate product,Flavor,kg,True
+FG001,Orange Beverage Flavor 1,finished product,Flavor,kg,True
+FG002,Tropical Beverage Flavor 2,finished product,Flavor,kg,True
+FG003,Vanilla Dairy Flavor 3,finished product,Flavor,kg,True

@@ -1,0 +1,13 @@
+transfer_price_id,material_id,seller_entity_id,buyer_entity_id,pricing_group,base_cost,markup_percentage,unit_transfer_price,currency,valid_from,valid_to,price_change_reason
+TP000001,RM001,E01,E03,SYN,80,25,100.00,USD,2026-01-01,2026-03-31,Synthetic markup revision
+TP000002,RM001,E01,E03,SYN,80,50,120.00,USD,2026-04-01,2026-06-30,Synthetic markup revision
+TP000003,RM001,E01,E03,SYN,80,37.5,110.00,USD,2026-07-01,2026-12-31,Synthetic markup revision
+TP000004,RM002,E02,E03,SYN,40,25,50.00,USD,2026-01-01,2026-03-31,Synthetic markup revision
+TP000005,RM002,E02,E03,SYN,40,10,44.00,USD,2026-04-01,2026-06-30,Synthetic markup revision
+TP000006,RM002,E02,E03,SYN,40,20,48.00,USD,2026-07-01,2026-12-31,Synthetic markup revision
+TP000007,IM001,E03,E04,SYN,90,20,108.00,USD,2026-01-01,2026-03-31,Synthetic markup revision
+TP000008,IM001,E03,E04,SYN,90,26.67,114.00,USD,2026-04-01,2026-06-30,Synthetic markup revision
+TP000009,IM001,E03,E04,SYN,90,23.33,111.00,USD,2026-07-01,2026-12-31,Synthetic markup revision
+TP000010,IM001,E03,E05,SYN,90,20,108.00,USD,2026-01-01,2026-03-31,Synthetic markup revision
+TP000011,IM001,E03,E05,SYN,90,26.67,114.00,USD,2026-04-01,2026-06-30,Synthetic markup revision
+TP000012,IM001,E03,E05,SYN,90,23.33,111.00,USD,2026-07-01,2026-12-31,Synthetic markup revision

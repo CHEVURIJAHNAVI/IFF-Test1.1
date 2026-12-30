@@ -1,0 +1,8 @@
+country_id,country_name,country_code,local_currency,region
+US,USA,US,USD,Americas
+NL,Netherlands,NL,EUR,Europe
+ID,Indonesia,ID,IDR,Asia
+SG,Singapore,SG,SGD,Asia
+TH,Thailand,TH,THB,Asia
+PH,Philippines,PH,PHP,Asia
+MY,Malaysia,MY,MYR,Asia

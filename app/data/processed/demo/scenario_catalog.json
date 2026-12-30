@@ -1,0 +1,18 @@
+{
+  "implemented": [
+    "cross-country",
+    "three manufacturing levels",
+    "branching",
+    "merging",
+    "price increase/decrease",
+    "multiple price periods",
+    "periodic IM TP pass-through",
+    "unaffected product"
+  ],
+  "limitations": [
+    "same-day transfers and sales",
+    "no mixed inventory or GIT",
+    "USD only",
+    "no full counterfactual replay"
+  ]
+}

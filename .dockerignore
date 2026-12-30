@@ -1,0 +1,15 @@
+.git
+app/frontend/node_modules
+app/frontend/dist
+app/backend/.venv
+app/backend/__pycache__
+app/backend/.pytest_cache
+app/backend/*.log
+app/data/check-demo.db
+app/data/desk-test.db
+app/data/flow-test.db
+app/data/journey-suite.db
+app/data/retest.db
+app/data/tp-test.db
+app/data/uc02_state2.db.tmp
+*.log

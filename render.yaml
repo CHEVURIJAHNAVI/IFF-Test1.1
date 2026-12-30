@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: iff-intelligence
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    autoDeployTrigger: commit
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: UC02_DEFAULT_DATASET
+        value: demo
+      - key: UC02_ENV
+        value: demo
+      - key: UC02_ENABLE_DEMO_SWITCHER
+        value: "true"
+      - key: UC02_TOKEN_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash

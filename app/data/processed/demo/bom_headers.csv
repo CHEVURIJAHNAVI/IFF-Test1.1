@@ -1,0 +1,6 @@
+bom_id,parent_material_id,plant_id,bom_version,base_output_quantity,output_uom,valid_from,valid_to,active_status
+BOM000001,IM001,P03,1,200,kg,2026-01-01,2026-12-31,True
+BOM000002,IM002,P04,1,200,kg,2026-01-01,2026-12-31,True
+BOM000003,FG001,P04,1,300,kg,2026-01-01,2026-12-31,True
+BOM000004,FG002,P05,1,200,kg,2026-01-01,2026-12-31,True
+BOM000005,FG003,P07,1,100,kg,2026-01-01,2026-12-31,True

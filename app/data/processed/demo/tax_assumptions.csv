@@ -1,0 +1,8 @@
+tax_assumption_id,country_id,illustrative_tax_rate,valid_from,valid_to,assumption_notes
+TUS,US,.25,2026-01-01,2026-12-31,"Synthetic, not statutory"
+TNL,NL,.24,2026-01-01,2026-12-31,"Synthetic, not statutory"
+TID,ID,.22,2026-01-01,2026-12-31,"Synthetic, not statutory"
+TSG,SG,.17,2026-01-01,2026-12-31,"Synthetic, not statutory"
+TTH,TH,.20,2026-01-01,2026-12-31,"Synthetic, not statutory"
+TPH,PH,.25,2026-01-01,2026-12-31,"Synthetic, not statutory"
+TMY,MY,.24,2026-01-01,2026-12-31,"Synthetic, not statutory"

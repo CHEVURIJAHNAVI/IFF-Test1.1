@@ -1,0 +1,7 @@
+plant_id,plant_name,entity_id,plant_type,location,active_status
+P01,Fictional Site 1,E01,manufacturing,US,True
+P02,Fictional Site 2,E02,manufacturing,NL,True
+P03,Fictional Site 3,E03,manufacturing,ID,True
+P04,Fictional Site 4,E04,manufacturing,SG,True
+P05,Fictional Site 5,E05,manufacturing,TH,True
+P07,Fictional Site 7,E07,manufacturing,MY,True

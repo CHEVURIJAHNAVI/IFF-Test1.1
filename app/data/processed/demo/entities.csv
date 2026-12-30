@@ -1,0 +1,7 @@
+entity_id,entity_name,country_id,entity_type,local_currency,active_from,active_to
+E01,Fictional Flavor E01,US,manufacturing,USD,2026-01-01,2026-12-31
+E02,Fictional Flavor E02,NL,manufacturing,EUR,2026-01-01,2026-12-31
+E03,Fictional Flavor E03,ID,manufacturing,IDR,2026-01-01,2026-12-31
+E04,Fictional Flavor E04,SG,manufacturing,SGD,2026-01-01,2026-12-31
+E05,Fictional Flavor E05,TH,manufacturing,THB,2026-01-01,2026-12-31
+E07,Fictional Flavor E07,MY,manufacturing,MYR,2026-01-01,2026-12-31

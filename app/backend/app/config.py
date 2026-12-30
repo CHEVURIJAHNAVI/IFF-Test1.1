@@ -289,7 +289,9 @@ class Settings(BaseModel):
         )
     ).resolve()
     data_dictionary_path: Path = (
-        WORKSPACE_ROOT / "uc02-data-foundation" / "docs" / "data_dictionary.md"
+        (PROJECT_ROOT / "docs" / "data_dictionary.md")
+        if (PROJECT_ROOT / "docs" / "data_dictionary.md").exists()
+        else (WORKSPACE_ROOT / "uc02-data-foundation" / "docs" / "data_dictionary.md")
     ).resolve()
     gemini_api_key: str = os.environ.get("GEMINI_API_KEY", "").strip()
     gemini_model: str = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
@@ -300,7 +302,7 @@ class Settings(BaseModel):
             "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173",
         ).split(",")
         if origin.strip()
-    ]
+    ] + ([os.environ["RENDER_EXTERNAL_URL"].strip()] if os.environ.get("RENDER_EXTERNAL_URL", "").strip() else [])
     max_trace_nodes: int = int(os.environ.get("UC02_MAX_TRACE_NODES", "500"))
 
 

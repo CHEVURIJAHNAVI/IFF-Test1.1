@@ -1777,6 +1777,7 @@ def v1_mv_summary(
     currency: str = Query(default="USD"),
     actor: ActorContext = Depends(get_actor_context),
 ) -> Dict[str, Any]:
+    from app.core.read_cache import cached_read
     from app.domains.finance.variance_attribution_engine import build_period_variance_attribution
     from app.domains.finance.variance_investigation_service import detect_mv_anomalies_robust, list_mv_investigations
 
@@ -1785,29 +1786,37 @@ def v1_mv_summary(
     enforce_entity_scope(actor, entity_id)
     enforce_plant_scope(actor, plant_id)
     sc = financial_scope(actor, country, entity_id, plant_id)
-    res = build_period_variance_attribution(
-        period=period,
-        variance_basis=variance_basis,
-        decomposition_mode=decomposition_mode,
-        country=country,
-        entity_id=entity_id,
-        plant_id=plant_id,
-        product_ipc=product_ipc,
-        material_ipc=material_ipc,
-        display_currency=currency,
-        scope=sc,
+    cache_key = (
+        period, country, entity_id, plant_id, product_ipc, material_ipc,
+        decomposition_mode, variance_basis, currency,
+        actor.role_id, tuple(sorted(sc.countries)), tuple(sorted(sc.entities)), tuple(sorted(sc.plants)),
     )
-    anoms = detect_mv_anomalies_robust(period=period, scope=sc, persist=False)
-    invs = list_mv_investigations(actor=actor, period=period, limit=15)
-    # Build filter option lists cleanly within scope
-    res["anomalies"] = anoms["alerts"]
-    res["investigations"] = invs["investigations"]
-    res["filter_options"] = {
-        "products": [{"ipc": p["product_ipc"], "name": p["product_name"], "country": p["country"]} for p in res["affected_products"]],
-        "materials": [{"ipc": m["material_ipc"], "name": m["material_name"]} for m in res["affected_materials"]],
-        "countries": sorted({p["country"] for p in res["affected_products"] if p["country"]}),
-    }
-    return res
+
+    def _compute():
+        res = build_period_variance_attribution(
+            period=period,
+            variance_basis=variance_basis,
+            decomposition_mode=decomposition_mode,
+            country=country,
+            entity_id=entity_id,
+            plant_id=plant_id,
+            product_ipc=product_ipc,
+            material_ipc=material_ipc,
+            display_currency=currency,
+            scope=sc,
+        )
+        anoms = detect_mv_anomalies_robust(period=period, scope=sc, persist=False)
+        invs = list_mv_investigations(actor=actor, period=period, limit=15)
+        res["anomalies"] = anoms["alerts"]
+        res["investigations"] = invs["investigations"]
+        res["filter_options"] = {
+            "products": [{"ipc": p["product_ipc"], "name": p["product_name"], "country": p["country"]} for p in res["affected_products"]],
+            "materials": [{"ipc": m["material_ipc"], "name": m["material_name"]} for m in res["affected_materials"]],
+            "countries": sorted({p["country"] for p in res["affected_products"] if p["country"]}),
+        }
+        return res
+
+    return cached_read("mv_summary", cache_key, _compute)
 
 
 @v1_router.get("/manufacturing-variance/trend")
@@ -2022,14 +2031,23 @@ def v1_cogs_workspace_overview(
     product_ipc: Optional[str] = Query(default=None),
     actor: ActorContext = Depends(get_actor_context),
 ) -> Dict[str, Any]:
+    from app.core.read_cache import cached_read
     from app.domains.normalization.cogs_workspace_service import get_cogs_workspace_overview
 
     require_any_permission(actor, "financial.normalization.read", "executive.overview.read")
     if country != "ALL":
         enforce_country_scope(actor, country)
     sc = financial_scope(actor, country=None if country == "ALL" else country)
-    return get_cogs_workspace_overview(
-        actor=actor, period=period, country=country, currency=currency, product_ipc=product_ipc, scope=sc,
+    cache_key = (
+        period, country, currency, product_ipc,
+        actor.role_id, tuple(sorted(sc.countries)), tuple(sorted(sc.entities)), tuple(sorted(sc.plants)),
+    )
+    return cached_read(
+        "cogs_overview",
+        cache_key,
+        lambda: get_cogs_workspace_overview(
+            actor=actor, period=period, country=country, currency=currency, product_ipc=product_ipc, scope=sc,
+        ),
     )
 
 
@@ -2098,13 +2116,22 @@ def v1_cogs_phase_transition_intel(
     country: str = Query(default="ALL"),
     actor: ActorContext = Depends(get_actor_context),
 ) -> Dict[str, Any]:
+    from app.core.read_cache import cached_read
     from app.domains.normalization.phase_transition_service import evaluate_phase_transition_intelligence
 
     require_any_permission(actor, "financial.normalization.read", "executive.overview.read")
     if country != "ALL":
         enforce_country_scope(actor, country)
     sc = financial_scope(actor, country=None if country == "ALL" else country)
-    return evaluate_phase_transition_intelligence(period=period, country=country, scope=sc)
+    cache_key = (
+        period, country,
+        tuple(sorted(sc.countries)), tuple(sorted(sc.entities)), tuple(sorted(sc.plants)),
+    )
+    return cached_read(
+        "cogs_phase_transition",
+        cache_key,
+        lambda: evaluate_phase_transition_intelligence(period=period, country=country, scope=sc),
+    )
 
 
 @v1_router.post("/cogs-workspace/phase-transition/what-if")
@@ -2252,13 +2279,22 @@ def v1_inv_workspace_overview(
     currency: str = Query(default="USD"),
     actor: ActorContext = Depends(get_actor_context),
 ) -> Dict[str, Any]:
+    from app.core.read_cache import cached_read
     from app.domains.inventory.inventory_workspace_service import get_inventory_workspace_overview
 
     require_any_permission(actor, "financial.normalization.read", "executive.overview.read")
     if country != "ALL":
         enforce_country_scope(actor, country)
     sc = financial_scope(actor, country=None if country == "ALL" else country)
-    return get_inventory_workspace_overview(actor=actor, period=period, country=country, currency=currency, scope=sc)
+    cache_key = (
+        period, country, currency,
+        actor.role_id, tuple(sorted(sc.countries)), tuple(sorted(sc.entities)), tuple(sorted(sc.plants)),
+    )
+    return cached_read(
+        "inv_overview",
+        cache_key,
+        lambda: get_inventory_workspace_overview(actor=actor, period=period, country=country, currency=currency, scope=sc),
+    )
 
 
 @v1_router.post("/inventory-workspace/runs")

@@ -47,13 +47,27 @@ async def lifespan(app: FastAPI):
                 await asyncio.to_thread(check_mfr)
             except Exception:
                 logging.getLogger(__name__).exception("Inventory refresh failed")
+    async def _warm_read_caches():
+        try:
+            from contextlib import closing
+            from app.api.desk import source_version
+            from app.db.state2_db import get_db_connection
+            def _warm():
+                with closing(get_db_connection()) as db:
+                    source_version(db, "2025-12")
+            await asyncio.to_thread(_warm)
+        except Exception:
+            pass
+
     mfr_task = asyncio.create_task(watch_mfr())
     sweep_task = asyncio.create_task(_periodic_trigger_loop())
+    warm_task = asyncio.create_task(_warm_read_caches())
     try:
         yield
     finally:
         mfr_task.cancel()
         sweep_task.cancel()
+        warm_task.cancel()
 
 
 app = FastAPI(

@@ -104,19 +104,31 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
  },[page])
  useEffect(()=>{
   let live=true
-  const all=async()=>{
-   const [d,receipts,extra,inventory]=await Promise.all([v1Api.desk(period,country,ipc),
-    page==='policies'||page==='overview'?v1Api.receipts(period,country):[],
+  const loadBase=async()=>{
+   const [d,receipts]=await Promise.all([
+    v1Api.desk(period,country,ipc),
+    v1Api.receipts(period,country).catch(()=>[]),
+   ])
+   if(live)set(prev=>({...prev,...d,receipts,checked:new Date().toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}))
+  }
+  loadBase().catch(e=>{if(live)fail(e.message)})
+  return ()=>{live=false}
+ },[revision,period,country,ipc])
+ useEffect(()=>{
+  let live=true
+  const loadExtra=async()=>{
+   const [extra,inventory]=await Promise.all([
     key==='reports1'?v1Api.reportsCatalog(period,runId):key==='reconciliation2'?v1Api.parallelReconciliation({period,...(country==='ALL'?{}:{country})}):
     key==='reconciliation3'||key==='country1'?v1Api.countryBridge(period,undefined,'ALL',undefined,currency):
     key==='policies3'||key==='exceptions1'||key==='optimization3'?v1Api.workflowItems(period):
     page==='overview'?v1Api.workspaceIntelligence({period,country,currency}):null,
-    page==='overview'&&!reviewer?v1Api.invWorkspaceOverview({period,country,currency}).catch(()=>null):null])
-   if(live)set({...d,receipts,extra,reserve:inventory?.summary?.cost_layer_tp_adjustment,checked:new Date().toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})})
+    page==='overview'&&!reviewer?v1Api.invWorkspaceOverview({period,country,currency}).catch(()=>null):null
+   ])
+   if(live)set(prev=>({...prev,extra,reserve:inventory?.summary?.cost_layer_tp_adjustment}))
   }
-  all().catch(e=>{if(live)fail(e.message)})
+  loadExtra().catch(e=>{if(live)fail(e.message)})
   return ()=>{live=false}
- },[revision,period,country,ipc,key,currency,runId])
+ },[revision,period,country,key,currency,runId])
  async function run(fn:()=>Promise<any>,msg:string){
   if(busy)return
   wait(true);fail('');tell('')

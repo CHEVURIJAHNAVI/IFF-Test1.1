@@ -6,12 +6,13 @@ from contextlib import closing
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
+from app.core.read_cache import cached_read
 from app.db.state2_db import get_db_connection
 from app.auth.rbac import ActorContext
 
 router = APIRouter(prefix="/api/v1/desk")
 
-def source_version(db, period):
+def _compute_source_version(db, period):
     digest = hashlib.sha256()
     tables = [row[0] for row in db.execute("""SELECT name FROM sqlite_master WHERE type='table'
         AND (name GLOB 'D[0-9][0-9]_*' OR name IN ('canonical_tp_rules','cogs_country_phase_policies'))
@@ -23,6 +24,9 @@ def source_version(db, period):
         for row in db.execute(f'SELECT * FROM "{table}"'+where+' ORDER BY rowid', args):
             digest.update(repr(tuple(row)).encode())
     return digest.hexdigest()
+
+def source_version(db, period):
+    return cached_read("desk_source_version", (period,), lambda: _compute_source_version(db, period))
 
 def blocks(db, period):
     return db.execute("""SELECT count(*) FROM audit_exceptions WHERE period=? AND severity='CRITICAL'

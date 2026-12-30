@@ -85,8 +85,9 @@ function Workspace(c: Context & {previous?:string; back:()=>void}) {
     switch (c.page) {
       case 'overview': return v1Api.workspaceIntelligence({ ...query, currency: 'USD' });
       case 'exceptions': return v1Api.listExceptions(c.period);
-      case 'cogs': return summary(v1Api.cogsSummary, query, 'lines', 'total_lines');
-      case 'inventory': return summary(v1Api.inventorySummary, { ...query, include_evidence:'true', method: c.inventoryMethod }, 'soh_layers', 'total_soh_layers');
+      case 'cogs': return Promise.resolve({});
+      case 'inventory': return Promise.resolve({});
+      case 'variance': return Promise.resolve({});
       default: return summary(v1Api.varianceSummary, {...query, include_evidence:'true'}, 'order_lines', 'total_order_lines');
     }
   };

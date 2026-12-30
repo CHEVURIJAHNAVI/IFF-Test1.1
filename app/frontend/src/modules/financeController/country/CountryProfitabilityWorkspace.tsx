@@ -132,7 +132,7 @@ export function CountryProfitabilityWorkspace({
     if (activeTab !== 2) return;
     setProdLoading(true);
     v1Api
-      .countryProducts(period, selectedFg || undefined)
+      .countryProducts(period, selectedFg || undefined, currency)
       .then((res) => {
         setProdData(res);
         if (!selectedFg && res?.selected_product?.fg_ipc) {
@@ -142,7 +142,7 @@ export function CountryProfitabilityWorkspace({
       })
       .catch((e) => setErr(e?.message || 'Unable to load product profitability'))
       .finally(() => setProdLoading(false));
-  }, [activeTab, period, selectedFg]);
+  }, [activeTab, period, selectedFg, currency]);
 
   async function handleValidate() {
     setBusy(true);

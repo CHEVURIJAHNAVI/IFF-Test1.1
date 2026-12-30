@@ -7,7 +7,22 @@ import { Cards, Expand, Fields, Metric, Request, Status, heading, money, panel, 
 import { Manufacturing, Reconciliation } from './Variance';
 import { Cogs, Inventory } from './Balances';
 import { Exceptions } from './Exceptions';
+import { ReportsSubmissionsWorkspace } from './reports/ReportsSubmissionsWorkspace';
+import { ForecastScenariosWorkspace } from './forecast/ForecastScenariosWorkspace';
+import { FlowOptimizationWorkspace } from './optimization/FlowOptimizationWorkspace';
 import './finance.css';
+
+function Reports({ c }: Screen) {
+  return <ReportsSubmissionsWorkspace c={c} />;
+}
+
+function ForecastScenarios({ c }: Screen) {
+  return <ForecastScenariosWorkspace c={c} />;
+}
+
+function FlowOptimization({ c }: Screen) {
+  return <FlowOptimizationWorkspace c={c} />;
+}
 
 const destinations: Record<string, [string, React.ComponentType<Screen>, string?]> = {
   overview: ['Finance Workspace', Overview],
@@ -16,6 +31,9 @@ const destinations: Record<string, [string, React.ComponentType<Screen>, string?
   inventory: ['Inventory & GIT', Inventory, 'inventory_attribution'],
   reconciliation: ['GL Reconciliation', Reconciliation, 'gl_reconciliation'],
   exceptions: ['Exceptions & Reviews', Exceptions],
+  reports: ['Reports & Submissions', Reports],
+  forecast: ['Forecast & Scenarios', ForecastScenarios],
+  optimization: ['Flow Optimization', FlowOptimization],
 };
 export const financePages = Object.keys(destinations);
 
@@ -39,6 +57,9 @@ const questions: Record<string,string> = {
   inventory: 'How much exposure remains in stock or transit?',
   reconciliation: 'Do recorded amounts reconcile with the general ledger?',
   exceptions: 'Which financial issues need my attention?',
+  reports: 'Is my reporting package prepared and ready for Controller review?',
+  forecast: 'What financial impacts and scenarios should I plan for?',
+  optimization: 'How can we improve global after-tax profitability across qualified product flows?',
 };
 
 export function FinanceController(props: Context) {
@@ -84,10 +105,14 @@ function Workspace(c: Context & {previous?:string; back:()=>void}) {
   const load = () => {
     switch (c.page) {
       case 'overview': return v1Api.workspaceIntelligence({ ...query, currency: 'USD' });
-      case 'exceptions': return v1Api.listExceptions(c.period);
+      case 'exceptions': return Promise.resolve({});
       case 'cogs': return Promise.resolve({});
       case 'inventory': return Promise.resolve({});
       case 'variance': return Promise.resolve({});
+      case 'reconciliation': return Promise.resolve({});
+      case 'reports': return Promise.resolve({});
+      case 'forecast': return Promise.resolve({});
+      case 'optimization': return Promise.resolve({});
       default: return summary(v1Api.varianceSummary, {...query, include_evidence:'true'}, 'order_lines', 'total_order_lines');
     }
   };

@@ -97,7 +97,7 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
  const [note,write]=useState(''),[query,search]=useState(''),[snapshot,show]=useState<Row>(),[notice,tell]=useState('')
  const ipc=item?.ipc||''
  const key=page+tab
- const needsExtra=['reports1','reconciliation2','reconciliation3','policies3','exceptions1','optimization3'].includes(key)
+ const needsExtra=['policies3'].includes(key)
  useEffect(()=>{
   if(!['overview','reports','inventory'].includes(page))return
   const timer=window.setInterval(()=>{if(!document.hidden)refresh(v=>v+1)},60000)
@@ -120,9 +120,7 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
   setExtra(undefined)
   const loadExtra=async()=>{
    const [ex,inventory]=await Promise.all([
-    key==='reports1'?v1Api.reportsCatalog(period,runId):key==='reconciliation2'?v1Api.parallelReconciliation({period,...(country==='ALL'?{}:{country})}):
-    key==='reconciliation3'?v1Api.countryBridge(period,undefined,'ALL',undefined,currency):
-    key==='policies3'||key==='exceptions1'||key==='optimization3'?v1Api.workflowItems(period):
+    key==='policies3'?v1Api.workflowItems(period):
     page==='overview'?v1Api.workspaceIntelligence({period,country,currency}):null,
     page==='overview'&&!reviewer?v1Api.invWorkspaceOverview({period,country,currency}).catch(()=>null):null
    ])
@@ -239,28 +237,12 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
    case 'cogs1':return native(1)
    case 'cogs2':return native(2)
    case 'inventory0':case 'inventory1':case 'inventory2':case 'inventory3':return native(tab)
-   case 'country0':case 'country1':case 'country2':return native(tab)
-   case 'reconciliation3':return box('Group allocation and consolidation',<>
-    <p>{extra.group_totals.net_to_zero_verified?'Internal adjustments balance across the group.':'Group balance requires investigation.'} External duties are shown separately.</p>
-    <List rows={extra.country_rows} draw={r=><div className="line"><div><b>{r.entity_id}</b><p>External duties {n(r.external_duties_non_eliminable)}</p></div><span>{n(r.reported_profit)} → {n(r.normalized_profit)} {r.currency}</span><b>TP {n(r.tp_adjustment)}</b></div>}/>
-    <Facts data={extra.group_totals}/>{jump('Investigate differences','reconciliation',1)}
-   </>)
-   case 'reconciliation2':return box('Parallel Finance workbook comparison',<>
-    <p>{extra.matched_within_tolerance} of {extra.total_rows} within tolerance · {extra.out_of_tolerance_count} differences. Uses imported Finance reference cells.</p>
-    <List rows={[...extra.comparisons].sort((a,b)=>Number(b.absolute_diff)-Number(a.absolute_diff))} draw={r=><details><summary>{r.entity_id} · {r.component} · {n(r.expected_amount)} → {n(r.calculated_amount)} · {nice(r.status)}</summary><Facts data={r}/></details>}/>{jump('Manage issues','exceptions')}
-   </>)
-   case 'exceptions1':return box('Assigned requests and responses',<List rows={extra.items.filter((r:Row)=>!['CLOSED','RESOLVED','APPROVED','REJECTED'].includes(r.status))} draw={r=><details><summary>{r.title} · {r.current_owner_role}</summary><Facts data={r}/></details>}/>)
-   case 'exceptions2':return native(12)
-   case 'reports0':return box('Group reporting controls',<>{checks}{jump('Calculate and review a package','reports',2)}</>)
-   case 'reports1':return <>{box('Report previews',<>
-     <p>{runId||'Unsubmitted draft'} · Current source data · All authorized entities · USD</p>
-     {Object.values<Row>(extra.reports).map(r=><details className="entry" key={r.title}><summary>{r.title}</summary>
-       {r.summary&&<Facts data={r.summary}/>}<List rows={r.rows||[]} draw={x=><Facts data={x}/>}/></details>)}
-    </>)}{native(0)}<details><summary>Audit and export evidence</summary>{native(1)}</details></>
-   case 'reports2':return packages()
-   case 'forecast2':return saved('SCENARIO')
-   case 'optimization2':return <>{native(2)}{saved('ROUTE')}</>
-   case 'optimization3':return <>{saved('ROUTE')}{workflow(true)}</>
+   case 'country0':case 'country1':case 'country2':
+   case 'reconciliation0':case 'reconciliation1':case 'reconciliation2':case 'reconciliation3':return native(tab)
+   case 'exceptions0':case 'exceptions1':case 'exceptions2':return native(tab)
+   case 'reports0':case 'reports1':case 'reports2':return native(tab)
+   case 'forecast0':case 'forecast1':case 'forecast2':return native(tab)
+   case 'optimization0':case 'optimization1':case 'optimization2':case 'optimization3':return native(tab)
    default:return native(tab)
   }
  }
@@ -271,8 +253,6 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
   {page==='variance'&&tab===0&&jump('Investigate a process order','variance',1)}
   {page==='cogs'&&tab===0&&jump('Evaluate phase transition','cogs',1)}
   {page==='reconciliation'&&jump('Check reporting readiness','reports')}
-  {page==='forecast'&&tab===0&&jump('Simulate a scenario','forecast',1)}
-  {page==='optimization'&&tab===0&&jump('Optimize this flow','optimization',1)}
  </div>
 }
 

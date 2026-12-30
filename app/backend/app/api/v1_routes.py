@@ -228,6 +228,61 @@ class ResolveExceptionRequest(BaseModel):
     resolution_note: str
 
 
+class EscalateExceptionRequest(BaseModel):
+    responsible_team: str
+    request_type: str = "AWAITING_CLARIFICATION"
+    message: str
+    period: str = "2025-12"
+    country: str = "ALL"
+    currency: str = "USD"
+
+
+class ExceptionResponseRequest(BaseModel):
+    action_kind: str
+    note: str
+    new_owner_team: Optional[str] = None
+    period: str = "2025-12"
+    country: str = "ALL"
+    currency: str = "USD"
+
+
+class VerifyResolveExceptionRequest(BaseModel):
+    mode: str = "VERIFY_RECALCULATE"
+    corrective_action: str
+    confirmed_root_cause: Optional[str] = None
+    disposition_reason: Optional[str] = None
+    period: str = "2025-12"
+    country: str = "ALL"
+    currency: str = "USD"
+
+
+class ReopenExceptionRequest(BaseModel):
+    reason: str
+    period: str = "2025-12"
+    country: str = "ALL"
+    currency: str = "USD"
+
+
+class ReportsSubmitRequest(BaseModel):
+    period: str = "2025-12"
+    country: str = "ALL"
+    currency: str = "USD"
+    submission_note: str = ""
+    parent_submission_id: Optional[str] = None
+
+
+class ComponentReviewDecision(BaseModel):
+    component_key: str
+    status: str = "ACCEPTED"
+    comment_text: str = ""
+
+
+class ReportsReviewRequest(BaseModel):
+    decision: str
+    feedback: str = ""
+    component_decisions: Optional[List[ComponentReviewDecision]] = None
+
+
 class AssistantQueryRequest(BaseModel):
     question: str
     period: str = "2025-12"
@@ -772,6 +827,21 @@ def v1_country_bridge(
             if gc.get("bridge_gp") is not None:
                 gc["bridge_gp"] = d_str(D(str(gc["bridge_gp"])) * fx, 2)
             res["group_consolidation"] = gc
+            res["tp_events"] = [
+                {
+                    **ev,
+                    "net_value": d_str(D(str(ev["net_value"])) * fx, 2) if ev.get("net_value") is not None else None,
+                    "tp_shift_amount": d_str(D(str(ev["tp_shift_amount"])) * fx, 2) if ev.get("tp_shift_amount") is not None else None,
+                }
+                for ev in (res.get("tp_events") or [])
+            ]
+            res["bearing_attributions"] = [
+                {
+                    **ba,
+                    **{k: d_str(D(str(ba[k])) * fx, 2) for k in ("net_sales", "target_fixed_profit", "standard_tp_adjustment", "retained_impact", "passed_through_impact") if ba.get(k) is not None},
+                }
+                for ba in (res.get("bearing_attributions") or [])
+            ]
         res["country_rows"] = scoped
         res["scoped_access"] = not actor.is_global_countries()
         return res
@@ -787,19 +857,45 @@ def v1_country_bridge(
 def v1_country_products(
     period: str = Query(default="2025-12"),
     fg_ipc: Optional[str] = Query(default=None),
+    currency: str = Query(default="USD"),
     actor: ActorContext = Depends(get_actor_context),
 ) -> Dict[str, Any]:
+    from app.core.decimal_utils import D, d_str
     from app.core.read_cache import cached_read
+    from app.domains.context.semantic_model import convert_currency
     from app.domains.finance.country_engine import get_product_profitability_journey
 
     require_permission(actor, "financial.country_performance.read")
     allowed_c = None if actor.is_global_countries() else set(actor.allowed_countries)
-    cache_key = (period, fg_ipc, tuple(sorted(allowed_c)) if allowed_c is not None else None)
-    return cached_read(
-        "country_products",
-        cache_key,
-        lambda: get_product_profitability_journey(period=period, fg_ipc=fg_ipc, allowed_countries=allowed_c),
-    )
+    tc = str(currency or "USD").upper()
+    cache_key = (period, fg_ipc, tc, tuple(sorted(allowed_c)) if allowed_c is not None else None)
+
+    def _compute():
+        res = get_product_profitability_journey(period=period, fg_ipc=fg_ipc, allowed_countries=allowed_c)
+        if tc != "USD":
+            fx = D(convert_currency(amount="1", from_currency="USD", to_currency=tc, period=period).get("rate", "1"))
+            res["currency"] = tc
+            for p in res.get("products", []):
+                for k in ("external_revenue", "standard_cogs"):
+                    if p.get(k) is not None:
+                        p[k] = d_str(D(str(p[k])) * fx, 2)
+            if res.get("selected_product"):
+                for k in ("external_revenue", "standard_cogs"):
+                    if res["selected_product"].get(k) is not None:
+                        res["selected_product"][k] = d_str(D(str(res["selected_product"][k])) * fx, 2)
+            for cp in res.get("country_profitability", []):
+                for k in ("external_revenue", "intercompany_revenue", "manufacturing_cost", "logistics_duties", "reported_profit", "tp_adjustment", "normalized_profit"):
+                    if cp.get(k) is not None:
+                        cp[k] = d_str(D(str(cp[k])) * fx, 2)
+            gs = res.get("group_product_summary") or {}
+            for k in ("external_revenue", "group_reported_profit", "group_normalized_profit", "group_net_tp_adjustment"):
+                if gs.get(k) is not None:
+                    gs[k] = d_str(D(str(gs[k])) * fx, 2)
+        else:
+            res["currency"] = "USD"
+        return res
+
+    return cached_read("country_products", cache_key, _compute)
 
 
 class CountryValidateRequest(BaseModel):
@@ -845,6 +941,66 @@ def v1_parallel_reconciliation(
     require_any_permission(actor, "financial.reconciliation.read", "financial.normalization.read", "audit.financial_evidence.read", "executive.overview.read")
     enforce_country_scope(actor, country)
     return reconcile_parallel_benchmark(period=period, scope=financial_scope(actor, country))
+
+
+@v1_router.get("/reconciliation/workspace")
+def v1_reconciliation_workspace(
+    period: str = Query(default="2025-12"),
+    country: str = Query(default="ALL"),
+    currency: str = Query(default="USD"),
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.core.read_cache import cached_read
+    from app.domains.finance.reconciliation_service import get_financial_reconciliation_workspace
+
+    require_any_permission(actor, "financial.reconciliation.read", "financial.normalization.read", "audit.financial_evidence.read", "executive.overview.read")
+    if country != "ALL":
+        enforce_country_scope(actor, country)
+    sc = financial_scope(actor, country=None if country == "ALL" else country)
+    cache_key = (
+        period, country, currency,
+        actor.role_id, tuple(sorted(sc.entities)) if sc else None, tuple(sorted(sc.plants)) if sc else None,
+    )
+    return cached_read(
+        "reconciliation_workspace",
+        cache_key,
+        lambda: get_financial_reconciliation_workspace(actor=actor, period=period, country=country, currency=currency, scope=sc),
+    )
+
+
+class ReconImportRequest(BaseModel):
+    csv_text: str
+    workbook_version: str = "UPLOADED_CSV"
+
+
+@v1_router.post("/reconciliation/import-reference")
+def v1_reconciliation_import(req: ReconImportRequest, actor: ActorContext = Depends(get_actor_context)) -> Dict[str, Any]:
+    from app.domains.finance.reconciliation_service import import_finance_parallel_csv
+
+    require_any_permission(actor, "financial.reconciliation.read", "financial.normalization.calculate")
+    try:
+        return import_finance_parallel_csv(csv_text=req.csv_text, workbook_version=req.workbook_version)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class ReconValidateRequest(BaseModel):
+    period: str = "2025-12"
+    country: str = "ALL"
+    comment: str = ""
+
+
+@v1_router.post("/reconciliation/validate")
+def v1_reconciliation_validate(req: ReconValidateRequest, actor: ActorContext = Depends(get_actor_context)) -> Dict[str, Any]:
+    from app.domains.finance.reconciliation_service import validate_reconciliation_package
+
+    require_any_permission(actor, "financial.reconciliation.read", "financial.normalization.calculate")
+    if req.country != "ALL":
+        enforce_country_scope(actor, req.country)
+    try:
+        return validate_reconciliation_package(actor=actor, period=req.period, country=req.country, comment=req.comment)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @v1_router.post("/close/runs")
@@ -928,6 +1084,138 @@ def v1_job_cancel(job_id: str, actor: ActorContext = Depends(get_actor_context))
     return cancel_job(job_id=job_id)
 
 
+@v1_router.get("/exceptions/workspace")
+def v1_exceptions_workspace(
+    period: str = Query(default="2025-12"),
+    country: str = Query(default="ALL"),
+    currency: str = Query(default="USD"),
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.core.read_cache import cached_read
+    from app.domains.workflows.exceptions_workspace_service import get_exceptions_workspace
+
+    require_any_permission(
+        actor,
+        "financial.exception.assign",
+        "financial.exception.resolve",
+        "audit.financial_evidence.read",
+        "executive.overview.read",
+    )
+    if country and country != "ALL":
+        enforce_country_scope(actor, country)
+    return cached_read(
+        "exceptions_ws",
+        (actor.user_id, period, country, currency),
+        lambda: get_exceptions_workspace(actor=actor, period=period, country=country, currency=currency),
+    )
+
+
+@v1_router.post("/exceptions/workspace/evaluate-triggers")
+def v1_exceptions_evaluate_triggers(
+    period: str = Query(default="2025-12"),
+    country: str = Query(default="ALL"),
+    currency: str = Query(default="USD"),
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.workflows.exceptions_workspace_service import evaluate_exceptions_triggers
+
+    require_any_permission(actor, "financial.exception.assign", "financial.normalization.read")
+    if country and country != "ALL":
+        enforce_country_scope(actor, country)
+    return evaluate_exceptions_triggers(actor=actor, period=period, country=country, currency=currency)
+
+
+@v1_router.post("/exceptions/workspace/{exception_id}/escalate")
+def v1_exceptions_escalate(
+    exception_id: str,
+    req: EscalateExceptionRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.workflows.exceptions_workspace_service import escalate_exception_issue
+
+    require_permission(actor, "financial.exception.assign")
+    if req.country and req.country != "ALL":
+        enforce_country_scope(actor, req.country)
+    return escalate_exception_issue(
+        actor=actor,
+        exception_id=exception_id,
+        responsible_team=req.responsible_team,
+        request_type=req.request_type,
+        message=req.message,
+        period=req.period,
+        country=req.country,
+        currency=req.currency,
+    )
+
+
+@v1_router.post("/exceptions/workspace/{exception_id}/respond")
+def v1_exceptions_respond(
+    exception_id: str,
+    req: ExceptionResponseRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.workflows.exceptions_workspace_service import log_exception_response_or_followup
+
+    require_any_permission(actor, "financial.exception.assign", "financial.exception.resolve")
+    if req.country and req.country != "ALL":
+        enforce_country_scope(actor, req.country)
+    return log_exception_response_or_followup(
+        actor=actor,
+        exception_id=exception_id,
+        action_kind=req.action_kind,
+        note=req.note,
+        new_owner_team=req.new_owner_team,
+        period=req.period,
+        country=req.country,
+        currency=req.currency,
+    )
+
+
+@v1_router.post("/exceptions/workspace/{exception_id}/verify")
+def v1_exceptions_verify(
+    exception_id: str,
+    req: VerifyResolveExceptionRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.workflows.exceptions_workspace_service import verify_and_resolve_exception
+
+    require_any_permission(actor, "financial.exception.resolve", "financial.normalization.calculate")
+    if req.country and req.country != "ALL":
+        enforce_country_scope(actor, req.country)
+    return verify_and_resolve_exception(
+        actor=actor,
+        exception_id=exception_id,
+        mode=req.mode,
+        corrective_action=req.corrective_action,
+        confirmed_root_cause=req.confirmed_root_cause,
+        disposition_reason=req.disposition_reason,
+        period=req.period,
+        country=req.country,
+        currency=req.currency,
+    )
+
+
+@v1_router.post("/exceptions/workspace/{exception_id}/reopen")
+def v1_exceptions_reopen(
+    exception_id: str,
+    req: ReopenExceptionRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.workflows.exceptions_workspace_service import reopen_resolved_exception
+
+    require_any_permission(actor, "financial.exception.assign", "financial.exception.resolve")
+    if req.country and req.country != "ALL":
+        enforce_country_scope(actor, req.country)
+    return reopen_resolved_exception(
+        actor=actor,
+        exception_id=exception_id,
+        reason=req.reason,
+        period=req.period,
+        country=req.country,
+        currency=req.currency,
+    )
+
+
 @v1_router.get("/exceptions")
 def v1_list_exceptions(period: Optional[str] = Query(default=None), actor: ActorContext = Depends(get_actor_context)) -> List[Dict[str, Any]]:
     require_any_permission(actor, "financial.exception.assign", "financial.exception.resolve", "audit.financial_evidence.read", "executive.overview.read")
@@ -936,29 +1224,37 @@ def v1_list_exceptions(period: Optional[str] = Query(default=None), actor: Actor
 
 @v1_router.post("/exceptions")
 def v1_create_exception(req: CreateExceptionRequest, actor: ActorContext = Depends(get_actor_context)) -> Dict[str, Any]:
+    from app.core.read_cache import invalidate_read_cache
+
     require_permission(actor, "financial.exception.assign")
-    return create_exception(
+    out = create_exception(
         **req.model_dump(),
         actor_id=actor.user_id,
         actor_role=actor.role,
         correlation_id=actor.correlation_id,
     )
+    invalidate_read_cache()
+    return out
 
 
 @v1_router.post("/exceptions/{exception_id}/resolve")
 def v1_resolve_exception(
     exception_id: str, req: ResolveExceptionRequest, actor: ActorContext = Depends(get_actor_context)
 ) -> Dict[str, Any]:
+    from app.core.read_cache import invalidate_read_cache
+
     require_permission(actor, "financial.exception.resolve")
     if restricted(actor) and not any(e["exception_id"] == exception_id for e in list_exceptions(actor=actor)):
         raise HTTPException(status_code=403, detail="Exception outside authorized scope")
-    return resolve_exception(
+    out = resolve_exception(
         exception_id=exception_id,
         resolution_note=req.resolution_note,
         actor_id=actor.user_id,
         actor_role=actor.role,
         correlation_id=actor.correlation_id,
     )
+    invalidate_read_cache()
+    return out
 
 
 @v1_router.get("/explain/{metric_id}")
@@ -1055,6 +1351,103 @@ def v1_reports_catalog(
 
     require_any_permission(actor, "financial.adjustment.export", "audit.report.export", "financial.normalization.read", "executive.overview.read")
     return build_seven_reports_payload(period=period, run_id=run_id, scope=financial_scope(actor), currency=currency)
+
+
+@v1_router.get("/reports-workspace/overview")
+def v1_reports_workspace_overview(
+    period: str = Query(default="2025-12"),
+    country: str = Query(default="ALL"),
+    currency: str = Query(default="USD"),
+    submission_id: Optional[str] = Query(default=None),
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.core.read_cache import cached_read
+    from app.domains.reporting.reports_workspace_service import get_reports_workspace_overview
+
+    require_any_permission(actor, "financial.adjustment.export", "audit.report.export", "financial.normalization.read", "executive.overview.read")
+    if country and country != "ALL":
+        enforce_country_scope(actor, country)
+    return cached_read(
+        "reports_ws",
+        (actor.user_id, period, country, currency, submission_id or ""),
+        lambda: get_reports_workspace_overview(actor=actor, period=period, country=country, currency=currency, submission_id=submission_id),
+    )
+
+
+@v1_router.get("/reports-workspace/submissions/{submission_id}")
+def v1_reports_submission_detail(
+    submission_id: str,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.reporting.reports_workspace_service import get_submission_snapshot_detail
+
+    require_any_permission(actor, "financial.adjustment.export", "audit.report.export", "financial.normalization.read", "executive.overview.read")
+    return get_submission_snapshot_detail(actor=actor, submission_id=submission_id)
+
+
+@v1_router.post("/reports-workspace/submit")
+def v1_reports_workspace_submit(
+    req: ReportsSubmitRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.reporting.reports_workspace_service import submit_reporting_package
+
+    require_any_permission(actor, "financial.normalization.submit", "financial.normalization.calculate")
+    return submit_reporting_package(
+        actor=actor,
+        period=req.period,
+        country=req.country,
+        currency=req.currency,
+        submission_note=req.submission_note,
+        parent_submission_id=req.parent_submission_id,
+    )
+
+
+@v1_router.post("/reports-workspace/submissions/{submission_id}/review")
+def v1_reports_workspace_review(
+    submission_id: str,
+    req: ReportsReviewRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.reporting.reports_workspace_service import review_reporting_submission
+
+    require_permission(actor, "financial.normalization.approve")
+    return review_reporting_submission(
+        actor=actor,
+        submission_id=submission_id,
+        decision=req.decision,
+        feedback=req.feedback,
+        component_decisions=[cd.model_dump() for cd in req.component_decisions] if req.component_decisions else None,
+    )
+
+
+@v1_router.get("/reports-workspace/export")
+def v1_reports_workspace_export(
+    period: str = Query(default="2025-12"),
+    country: str = Query(default="ALL"),
+    currency: str = Query(default="USD"),
+    fmt: str = Query(default="pdf"),
+    submission_id: Optional[str] = Query(default=None),
+    actor: ActorContext = Depends(get_actor_context),
+):
+    from app.domains.reporting.reports_workspace_service import export_scoped_report_file
+
+    require_any_permission(actor, "financial.adjustment.export", "audit.report.export")
+    if country and country != "ALL":
+        enforce_country_scope(actor, country)
+    out = export_scoped_report_file(
+        actor=actor,
+        period=period,
+        country=country,
+        currency=currency,
+        fmt=fmt,
+        submission_id=submission_id,
+    )
+    return StreamingResponse(
+        io.BytesIO(out["content_bytes"]),
+        media_type=out["media_type"],
+        headers={"Content-Disposition": f'attachment; filename="{out["filename"]}"'},
+    )
 
 
 @v1_router.get("/audit/events")
@@ -1632,6 +2025,236 @@ def v1_forecast_backtest(
 
     require_any_permission(actor, "optimization.scenario.compare", "financial.normalization.read", "executive.overview.read")
     return run_leak_free_backtest(fg_ipc=fg_ipc, destination_country=destination_country)
+
+
+class ForecastSimulateRequest(BaseModel):
+    scenario_type: str = "MARKUP_CHANGE"
+    period: str = "2025-12"
+    country: str = "ALL"
+    currency: str = "USD"
+    material_id: Optional[str] = None
+    product_id: Optional[str] = None
+    route_id: Optional[str] = None
+    horizon_months: int = Field(default=3, ge=3, le=12)
+    proposed_markup_pct: Optional[float] = None
+    cost_delta_pct: float = 0.0
+    demand_delta_pct: float = 0.0
+    consumption_delta_pct: float = 0.0
+    production_delta_pct: float = 0.0
+    delay_months: int = 0
+    fx_shock_pct: float = 0.0
+
+
+class SavePlanningScenarioRequest(BaseModel):
+    name: str
+    simulation: Dict[str, Any]
+    parent_scenario_id: Optional[str] = None
+
+
+class ScenarioActionRequest(BaseModel):
+    action: str
+    note: str = ""
+
+
+@v1_router.get("/forecast-workspace/exposure")
+def v1_forecast_ws_exposure(
+    period: str = Query(default="2025-12"),
+    country: str = Query(default="ALL"),
+    currency: str = Query(default="USD"),
+    horizon_months: int = Query(default=3),
+    impact_type: str = Query(default="ALL"),
+    search: str = Query(default=""),
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.core.read_cache import cached_read
+    from app.domains.planning.forecast_workspace_service import get_exposure_forecast_workspace
+
+    require_any_permission(actor, "optimization.scenario.compare", "financial.normalization.read", "executive.overview.read")
+    if country and country != "ALL":
+        enforce_country_scope(actor, country)
+    return cached_read(
+        "forecast_ws_exposure",
+        (actor.user_id, period, country, currency, horizon_months, impact_type, search),
+        lambda: get_exposure_forecast_workspace(
+            actor=actor, period=period, country=country, currency=currency,
+            horizon_months=horizon_months, impact_type=impact_type, search=search,
+        ),
+    )
+
+
+@v1_router.get("/forecast-workspace/baselines")
+def v1_forecast_ws_baselines(
+    period: str = Query(default="2025-12"),
+    country: str = Query(default="ALL"),
+    currency: str = Query(default="USD"),
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.planning.forecast_workspace_service import get_scenario_baselines
+
+    require_any_permission(actor, "optimization.scenario.compare", "financial.normalization.read", "executive.overview.read")
+    if country and country != "ALL":
+        enforce_country_scope(actor, country)
+    return get_scenario_baselines(actor=actor, period=period, country=country, currency=currency)
+
+
+@v1_router.post("/forecast-workspace/simulate")
+def v1_forecast_ws_simulate(
+    req: ForecastSimulateRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.planning.forecast_workspace_service import run_isolated_scenario_simulation
+
+    require_any_permission(actor, "optimization.scenario.compare", "optimization.scenario.create", "financial.normalization.read", "executive.overview.read")
+    if req.country and req.country != "ALL":
+        enforce_country_scope(actor, req.country)
+    return run_isolated_scenario_simulation(actor=actor, **req.model_dump())
+
+
+@v1_router.get("/forecast-workspace/scenarios")
+def v1_forecast_ws_list_scenarios(
+    period: str = Query(default="2025-12"),
+    country: str = Query(default="ALL"),
+    include_archived: bool = Query(default=False),
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.planning.forecast_workspace_service import list_saved_scenarios
+
+    require_any_permission(actor, "optimization.scenario.compare", "financial.normalization.read", "executive.overview.read")
+    if country and country != "ALL":
+        enforce_country_scope(actor, country)
+    return list_saved_scenarios(actor=actor, period=period, country=country, include_archived=include_archived)
+
+
+@v1_router.post("/forecast-workspace/scenarios")
+def v1_forecast_ws_save_scenario(
+    req: SavePlanningScenarioRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.planning.forecast_workspace_service import save_scenario_snapshot
+
+    require_any_permission(actor, "optimization.scenario.compare", "optimization.scenario.create", "financial.normalization.read")
+    return save_scenario_snapshot(actor=actor, name=req.name, simulation=req.simulation, parent_scenario_id=req.parent_scenario_id)
+
+
+@v1_router.post("/forecast-workspace/scenarios/{scenario_id}/act")
+def v1_forecast_ws_act_scenario(
+    scenario_id: str,
+    req: ScenarioActionRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.planning.forecast_workspace_service import act_on_saved_scenario
+
+    require_any_permission(actor, "optimization.scenario.compare", "optimization.scenario.create", "financial.normalization.read")
+    return act_on_saved_scenario(actor=actor, scenario_id=scenario_id, action=req.action, note=req.note)
+
+
+class OptimizationSolveWsRequest(BaseModel):
+    period: str = "2025-12"
+    country: str = "ALL"
+    currency: str = "USD"
+    product_id: Optional[str] = None
+    market: Optional[str] = None
+    demand_scale: float = 1.0
+    horizon_months: int = Field(default=3, ge=1, le=12)
+    thailand_tax_override_pct: Optional[float] = None
+    philippines_tax_override_pct: Optional[float] = None
+    freight_delta_pct: float = 0.0
+    allow_split_sourcing: bool = True
+
+
+class SaveOptRecommendationRequest(BaseModel):
+    title: str
+    justification: str = ""
+    optimization_result: Dict[str, Any]
+    period: str = "2025-12"
+    country: str = "ALL"
+    currency: str = "USD"
+
+
+class OptRecommendationActionRequest(BaseModel):
+    action: str
+    note: str = ""
+
+
+@v1_router.get("/optimization-workspace/current-flow")
+def v1_opt_ws_current_flow(
+    period: str = Query(default="2025-12"),
+    country: str = Query(default="ALL"),
+    currency: str = Query(default="USD"),
+    product_id: Optional[str] = Query(default=None),
+    market: Optional[str] = Query(default=None),
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.core.read_cache import cached_read
+    from app.domains.planning.optimization_workspace_service import get_current_flow_workspace
+
+    require_any_permission(actor, "optimization.scenario.compare", "financial.normalization.read", "executive.overview.read")
+    if country and country != "ALL":
+        enforce_country_scope(actor, country)
+    return cached_read(
+        "opt_ws_current",
+        (actor.user_id, period, country, currency, product_id or "", market or ""),
+        lambda: get_current_flow_workspace(
+            actor=actor, period=period, country=country, currency=currency, product_id=product_id, market=market
+        ),
+    )
+
+
+@v1_router.post("/optimization-workspace/solve")
+def v1_opt_ws_solve(
+    req: OptimizationSolveWsRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.planning.optimization_workspace_service import run_optimization_analysis
+
+    require_any_permission(actor, "optimization.scenario.compare", "optimization.scenario.create", "financial.normalization.read", "executive.overview.read")
+    if req.country and req.country != "ALL":
+        enforce_country_scope(actor, req.country)
+    return run_optimization_analysis(actor=actor, **req.model_dump())
+
+
+@v1_router.get("/optimization-workspace/recommendations")
+def v1_opt_ws_list_recommendations(
+    period: str = Query(default="2025-12"),
+    country: str = Query(default="ALL"),
+    include_archived: bool = Query(default=False),
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.planning.optimization_workspace_service import list_optimization_recommendations
+
+    require_any_permission(actor, "optimization.scenario.compare", "optimization.recommendation.review", "financial.normalization.read", "executive.overview.read")
+    if country and country != "ALL":
+        enforce_country_scope(actor, country)
+    return list_optimization_recommendations(actor=actor, period=period, country=country, include_archived=include_archived)
+
+
+@v1_router.post("/optimization-workspace/recommendations")
+def v1_opt_ws_save_recommendation(
+    req: SaveOptRecommendationRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.planning.optimization_workspace_service import save_optimization_recommendation
+
+    require_any_permission(actor, "optimization.scenario.compare", "optimization.scenario.create", "financial.normalization.read")
+    return save_optimization_recommendation(actor=actor, **req.model_dump())
+
+
+@v1_router.post("/optimization-workspace/recommendations/{recommendation_id}/act")
+def v1_opt_ws_act_recommendation(
+    recommendation_id: str,
+    req: OptRecommendationActionRequest,
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.domains.planning.optimization_workspace_service import act_on_optimization_recommendation
+
+    require_any_permission(
+        actor,
+        "optimization.scenario.compare",
+        "optimization.recommendation.review",
+        "financial.normalization.approve",
+        "financial.normalization.read",
+    )
+    return act_on_optimization_recommendation(actor=actor, recommendation_id=recommendation_id, action=req.action, note=req.note)
 
 
 @v1_router.post("/planning/optimizer/solve")

@@ -117,19 +117,22 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;
+    const rawText = await res.text().catch(() => '');
     try {
-      const err = await res.json();
+      const err = rawText ? JSON.parse(rawText) : null;
       if (Array.isArray(err?.detail)) {
         msg = err.detail
           .map((d: any) => `${Array.isArray(d?.loc) ? d.loc.slice(-1)[0] : 'field'}: ${d?.msg || JSON.stringify(d)}`)
           .join('; ');
       } else if (err?.detail && typeof err.detail === 'object') {
         msg = err.detail.message || JSON.stringify(err.detail);
-      } else {
-        msg = String(err?.detail || JSON.stringify(err));
+      } else if (err?.detail) {
+        msg = String(err.detail);
+      } else if (rawText) {
+        msg = rawText;
       }
     } catch {
-      msg = await res.text();
+      if (rawText) msg = rawText;
     }
     throw new Error(msg);
   }
@@ -241,6 +244,16 @@ export const v1Api = {
   batchGenealogy: (batch_id: string) => req<any>(`/api/v1/lineage/batch/${encodeURIComponent(batch_id)}`),
   parallelReconciliation: (params: Record<string, string>) =>
     req<any>(`/api/v1/reconciliation/parallel?${new URLSearchParams(params).toString()}`),
+  reconciliationWorkspace: (params: { period: string; country?: string; currency?: string }) => {
+    const qs = new URLSearchParams({ period: params.period });
+    if (params.country && params.country !== 'ALL') qs.set('country', params.country);
+    if (params.currency) qs.set('currency', params.currency);
+    return req<any>(`/api/v1/reconciliation/workspace?${qs.toString()}`);
+  },
+  reconciliationImportReference: (body: { csv_text: string; workbook_version?: string }) =>
+    req<any>('/api/v1/reconciliation/import-reference', { method: 'POST', body: JSON.stringify(body) }),
+  reconciliationValidate: (body: { period: string; country: string; comment?: string }) =>
+    req<any>('/api/v1/reconciliation/validate', { method: 'POST', body: JSON.stringify(body) }),
 
   varianceSummary: (params: Record<string, string>) =>
     req<any>(`/api/v1/variance/summary?${new URLSearchParams(params).toString()}`),
@@ -267,6 +280,13 @@ export const v1Api = {
     if (currency) qs.set('currency', currency);
     return req<any>(`/api/v1/country/bridge?${qs.toString()}`);
   },
+  countryProducts: (period: string, fg_ipc?: string, currency = 'USD') => {
+    const qs = new URLSearchParams({ period, currency });
+    if (fg_ipc) qs.set('fg_ipc', fg_ipc);
+    return req<any>(`/api/v1/country/products?${qs.toString()}`);
+  },
+  countryValidate: (body: { period: string; country: string; comment?: string }) =>
+    req<any>('/api/v1/country/validate', { method: 'POST', body: JSON.stringify(body) }),
   bilateralCheck: (body: any) => req<any>('/api/v1/country/bilateral-check', { method: 'POST', body: JSON.stringify(body) }),
 
   listRuns: (period?: string) => req<any>(`/api/v1/close/runs${period ? `?period=${encodeURIComponent(period)}` : ''}`),
@@ -275,6 +295,58 @@ export const v1Api = {
 
   traceFlow: (params:Record<string,string>) => req<any>('/api/v1/desk/flow/trace?'+new URLSearchParams(params)),
   listExceptions: (period?: string) => req<any[]>(`/api/v1/exceptions${period ? `?period=${encodeURIComponent(period)}` : ''}`),
+  exceptionsWorkspace: (params: { period: string; country?: string; currency?: string }) => {
+    const qs = new URLSearchParams({ period: params.period });
+    if (params.country && params.country !== 'ALL') qs.set('country', params.country);
+    if (params.currency) qs.set('currency', params.currency);
+    return req<any>(`/api/v1/exceptions/workspace?${qs.toString()}`);
+  },
+  exceptionsEvaluateTriggers: (params: { period: string; country?: string; currency?: string }) => {
+    const qs = new URLSearchParams({ period: params.period });
+    if (params.country && params.country !== 'ALL') qs.set('country', params.country);
+    if (params.currency) qs.set('currency', params.currency);
+    return req<any>(`/api/v1/exceptions/workspace/evaluate-triggers?${qs.toString()}`, { method: 'POST' });
+  },
+  exceptionsEscalate: (
+    id: string,
+    body: { responsible_team: string; request_type: string; message: string; period: string; country?: string; currency?: string },
+  ) =>
+    req<any>(`/api/v1/exceptions/workspace/${encodeURIComponent(id)}/escalate`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  exceptionsRespond: (
+    id: string,
+    body: { action_kind: string; note: string; new_owner_team?: string; period: string; country?: string; currency?: string },
+  ) =>
+    req<any>(`/api/v1/exceptions/workspace/${encodeURIComponent(id)}/respond`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  exceptionsVerify: (
+    id: string,
+    body: {
+      mode: string;
+      corrective_action: string;
+      confirmed_root_cause?: string;
+      disposition_reason?: string;
+      period: string;
+      country?: string;
+      currency?: string;
+    },
+  ) =>
+    req<any>(`/api/v1/exceptions/workspace/${encodeURIComponent(id)}/verify`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  exceptionsReopen: (
+    id: string,
+    body: { reason: string; period: string; country?: string; currency?: string },
+  ) =>
+    req<any>(`/api/v1/exceptions/workspace/${encodeURIComponent(id)}/reopen`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   createException: (body: any) => req<any>('/api/v1/exceptions', { method: 'POST', body: JSON.stringify(body) }),
   resolveException: (id: string, resolution_note: string) =>
     req<any>(`/api/v1/exceptions/${encodeURIComponent(id)}/resolve`, {
@@ -305,6 +377,61 @@ export const v1Api = {
     window.URL.revokeObjectURL(url);
   },
   reportsCatalog: (period:string,run_id?:string) => req<any>('/api/v1/reports/catalog?'+new URLSearchParams({period,...(run_id?{run_id}:{})})),
+  reportsWorkspaceOverview: (params: { period: string; country?: string; currency?: string; submission_id?: string }) => {
+    const qs = new URLSearchParams({ period: params.period });
+    if (params.country && params.country !== 'ALL') qs.set('country', params.country);
+    if (params.currency) qs.set('currency', params.currency);
+    if (params.submission_id) qs.set('submission_id', params.submission_id);
+    return req<any>(`/api/v1/reports-workspace/overview?${qs.toString()}`);
+  },
+  reportsSubmissionDetail: (submission_id: string) =>
+    req<any>(`/api/v1/reports-workspace/submissions/${encodeURIComponent(submission_id)}`),
+  reportsWorkspaceSubmit: (body: {
+    period: string;
+    country?: string;
+    currency?: string;
+    submission_note?: string;
+    parent_submission_id?: string;
+  }) => req<any>('/api/v1/reports-workspace/submit', { method: 'POST', body: JSON.stringify(body) }),
+  reportsWorkspaceReview: (
+    submission_id: string,
+    body: {
+      decision: 'START_REVIEW' | 'REQUEST_CHANGES' | 'APPROVE';
+      feedback?: string;
+      component_decisions?: { component_key: string; status: string; comment_text?: string }[];
+    },
+  ) =>
+    req<any>(`/api/v1/reports-workspace/submissions/${encodeURIComponent(submission_id)}/review`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  reportsWorkspaceDownload: async (params: {
+    period: string;
+    country?: string;
+    currency?: string;
+    fmt: 'pdf' | 'xlsx_suite' | 'csv';
+    submission_id?: string;
+  }) => {
+    const qs = new URLSearchParams({ period: params.period, fmt: params.fmt });
+    if (params.country && params.country !== 'ALL') qs.set('country', params.country);
+    if (params.currency) qs.set('currency', params.currency);
+    if (params.submission_id) qs.set('submission_id', params.submission_id);
+    const res = await fetch(`${API_BASE}/api/v1/reports-workspace/export?${qs.toString()}`, {
+      headers: buildHeaders(),
+    });
+    if (!res.ok) {
+      const txt = await res.text().catch(() => '');
+      throw new Error(txt || `Export blocked (${res.status})`);
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const ext = params.fmt === 'xlsx_suite' ? 'xlsx' : params.fmt;
+    a.download = `iff_tp_package_${params.period}_${params.country || 'ALL'}.${ext}`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+  },
   forecastRun: (body: {
     period: string;
     fg_ipc?: string;
@@ -314,12 +441,90 @@ export const v1Api = {
     horizon_months?: number;
   }) => req<any>('/api/v1/planning/forecast/run', { method: 'POST', body: JSON.stringify(body) }),
   forecastBacktest: () => req<any>('/api/v1/planning/forecast/backtest'),
+  forecastWorkspaceExposure: (params: {
+    period: string;
+    country?: string;
+    currency?: string;
+    horizon_months?: number;
+    impact_type?: string;
+    search?: string;
+  }) => {
+    const qs = new URLSearchParams({
+      period: params.period,
+      horizon_months: String(params.horizon_months ?? 3),
+      impact_type: params.impact_type || 'ALL',
+    });
+    if (params.country && params.country !== 'ALL') qs.set('country', params.country);
+    if (params.currency) qs.set('currency', params.currency);
+    if (params.search?.trim()) qs.set('search', params.search.trim());
+    return req<any>(`/api/v1/forecast-workspace/exposure?${qs.toString()}`);
+  },
+  forecastWorkspaceBaselines: (params: { period: string; country?: string; currency?: string }) => {
+    const qs = new URLSearchParams({ period: params.period });
+    if (params.country && params.country !== 'ALL') qs.set('country', params.country);
+    if (params.currency) qs.set('currency', params.currency);
+    return req<any>(`/api/v1/forecast-workspace/baselines?${qs.toString()}`);
+  },
+  forecastWorkspaceSimulate: (body: Record<string, any>) =>
+    req<any>('/api/v1/forecast-workspace/simulate', { method: 'POST', body: JSON.stringify(body) }),
+  forecastWorkspaceScenarios: (params: { period: string; country?: string; include_archived?: boolean }) => {
+    const qs = new URLSearchParams({ period: params.period, include_archived: String(!!params.include_archived) });
+    if (params.country && params.country !== 'ALL') qs.set('country', params.country);
+    return req<any>(`/api/v1/forecast-workspace/scenarios?${qs.toString()}`);
+  },
+  forecastWorkspaceSaveScenario: (body: { name: string; simulation: any; parent_scenario_id?: string }) =>
+    req<any>('/api/v1/forecast-workspace/scenarios', { method: 'POST', body: JSON.stringify(body) }),
+  forecastWorkspaceActScenario: (id: string, body: { action: 'SHARE' | 'REFRESH' | 'ARCHIVE'; note?: string }) =>
+    req<any>(`/api/v1/forecast-workspace/scenarios/${encodeURIComponent(id)}/act`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   optimizerSolve: (body: {
     period: string;
     demand_scale?: number;
     thailand_tax_override_pct?: number | null;
     enforce_qualification?: boolean;
   }) => req<any>('/api/v1/planning/optimizer/solve', { method: 'POST', body: JSON.stringify(body) }),
+  optWorkspaceCurrentFlow: (params: {
+    period: string;
+    country?: string;
+    currency?: string;
+    product_id?: string;
+    market?: string;
+  }) => {
+    const qs = new URLSearchParams({ period: params.period });
+    if (params.country && params.country !== 'ALL') qs.set('country', params.country);
+    if (params.currency) qs.set('currency', params.currency);
+    if (params.product_id) qs.set('product_id', params.product_id);
+    if (params.market) qs.set('market', params.market);
+    return req<any>(`/api/v1/optimization-workspace/current-flow?${qs.toString()}`);
+  },
+  optWorkspaceSolve: (body: Record<string, any>) =>
+    req<any>('/api/v1/optimization-workspace/solve', { method: 'POST', body: JSON.stringify(body) }),
+  optWorkspaceRecommendations: (params: { period: string; country?: string; include_archived?: boolean }) => {
+    const qs = new URLSearchParams({ period: params.period, include_archived: String(!!params.include_archived) });
+    if (params.country && params.country !== 'ALL') qs.set('country', params.country);
+    return req<any>(`/api/v1/optimization-workspace/recommendations?${qs.toString()}`);
+  },
+  optWorkspaceSaveRecommendation: (body: {
+    title: string;
+    justification: string;
+    optimization_result: any;
+    period: string;
+    country?: string;
+    currency?: string;
+  }) => req<any>('/api/v1/optimization-workspace/recommendations', { method: 'POST', body: JSON.stringify(body) }),
+  optWorkspaceActRecommendation: (
+    id: string,
+    body: {
+      action: 'SUBMIT_FOR_REVIEW' | 'CONTROLLER_ACCEPT' | 'REQUEST_REVISION' | 'HANDOFF_OPERATIONAL' | 'ARCHIVE';
+      note?: string;
+    },
+  ) =>
+    req<any>(`/api/v1/optimization-workspace/recommendations/${encodeURIComponent(id)}/act`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   comprehensiveTriggers: (period: string, country?: string) => {
     const qs = new URLSearchParams({ period });
     if (country && country !== 'ALL') qs.set('country', country);

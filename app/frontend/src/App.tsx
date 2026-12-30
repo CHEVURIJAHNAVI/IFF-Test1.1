@@ -10,6 +10,7 @@ import { DataReadinessScreen } from './modules/v1/CommandAndReadinessScreens';
 import { ProductFlowExplorerScreen, TransferPricingIntelligenceScreen } from './modules/v1/MasterAndFlowScreens';
 import { CogsNormalizationScreen, VarianceScreen } from './modules/v1/VarianceAndCogsScreens';
 import { CountryProfitabilityScreen, InventoryIntelligenceScreen } from './modules/v1/InventoryAndCountryScreens';
+import { CountryProfitabilityWorkspace } from './modules/financeController/country/CountryProfitabilityWorkspace';
 import { CloseCockpitV1Screen, ExceptionsAndApprovalsScreen } from './modules/v1/CloseAndExceptionsScreens';
 import { ReportsAndAuditScreen } from './modules/v1/ReportsAndConfigScreens';
 import { RoleOverviewScreen } from './modules/v2/RoleOverviewScreen';
@@ -433,7 +434,17 @@ export default function App() {
           />
         );
       case 'country':
-        return (
+        return guided ? (
+          <CountryProfitabilityWorkspace
+            period={period}
+            country={country}
+            currency={currency}
+            tabIndex={tabIndex}
+            selectedMaterialOrProduct={receipt?.ipc}
+            onNavigate={navigate}
+            onSelectProduct={(ipc) => pickReceipt({ ipc })}
+          />
+        ) : (
           <CountryProfitabilityScreen
             period={period}
             country={country}

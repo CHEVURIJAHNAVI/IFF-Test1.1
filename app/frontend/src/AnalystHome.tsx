@@ -30,7 +30,8 @@ export function AnalystHome({data,go,pick,period,country,currency,evidence}:{dat
  const returned=events.find((e:RecordData)=>['RETURN','REJECT'].includes(e.kind)&&e.subject===latest?.run_id)
  if(returned)tasks.push({icon:Clipboard,title:'Controller feedback received',sub:returned.subject,reason:returned.note,action:'Review feedback',click:()=>go('reports',2)})
  const receipt=receipts.find((r:RecordData)=>r.valid_from.startsWith(period))||receipts[0]
- if(blocks)tasks.push({icon:AlertTriangle,title:blocks===1?'Critical issue blocks submission':blocks+' critical issues block submission',sub:issues.find((r:RecordData)=>r.severity==='CRITICAL'&&r.status==='OPEN')?.title||'Group reporting',reason:'Resolve the blocking exception before preparing the final package.',action:'Review issue',click:()=>go('exceptions')})
+ const criticalSub=(issues.find((r:RecordData)=>r.severity==='CRITICAL'&&r.status==='OPEN')?.title||'Group reporting').replace(/\s*\([^)]*robust z=[^)]*\)/i,'')
+ if(blocks)tasks.push({icon:AlertTriangle,title:blocks===1?'Critical issue blocks submission':blocks+' critical issues block submission',sub:criticalSub,reason:'Resolve the blocking exception before preparing the final package.',action:'Review issue',click:()=>go('exceptions')})
  if(receipt)tasks.push({icon:AlertTriangle,title:receipt.valid_from.startsWith(period)?'New transfer price change':'Earlier markup affects current receipts',sub:(receipt.material||receipt.ipc)+' · '+friendly(receipt.seller_entity)+' → '+friendly(receipt.buyer_entity),reason:'Check the pricing policy and trace the effect on stock and cost of sales.',action:'Review change',click:()=>{pick(receipt);go('policies',2)}})
  if(!areas[1].valid)tasks.push({icon:Clipboard,title:'COGS normalization needs review',sub:'Finished products · '+(history.cogs[0]?.active_phase||'Check applicable phase'),reason:'Confirm eligible products and the cost basis for monthly reporting.',action:'Review adjustment',click:()=>go('cogs')})
  if(!areas[2].valid)tasks.push({icon:RefreshCw,title:mfr?'Inventory exposure needs review':'Inventory refresh pending',sub:mfr?'MFR13 · '+mfr+' source rows':'MFR13 · Goods in transit unavailable',reason:'Check stock layers and goods in transit before finalizing TP exposure.',action:'View status',click:()=>go('inventory',mfr?0:1)})
@@ -51,7 +52,7 @@ export function AnalystHome({data,go,pick,period,country,currency,evidence}:{dat
   </div>)}</div></section>
   <section><h2>Financial impact overview</h2><div className="a-cols a-impact">{areas.map(a=><div key={a.id}>
    <button onClick={()=>go(a.id)}>{a.metric}{arrow}</button>
-   <div title={display(a.amount,currency,false)} className="a-money">{display(a.amount,currency)}</div>
+   <div title={data.extra?display(a.amount,currency,false):undefined} className="a-money">{data.extra?display(a.amount,currency):'Loading…'}</div>
    <span className={'badge '+a.tone}>{a.valid?a.state:a.tone==='grey'?a.state:'Preliminary'}</span>
   </div>)}</div>
   <button className="a-note" aria-expanded={details} onClick={()=>toggle(!details)}><Info size={18}/>Impacts reflect different financial stages and cannot be added together.</button>

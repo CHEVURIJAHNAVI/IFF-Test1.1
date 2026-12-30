@@ -1789,7 +1789,7 @@ def v1_mv_summary(
     cache_key = (
         period, country, entity_id, plant_id, product_ipc, material_ipc,
         decomposition_mode, variance_basis, currency,
-        actor.role_id, tuple(sorted(sc.countries)), tuple(sorted(sc.entities)), tuple(sorted(sc.plants)),
+        actor.role_id, tuple(sorted(sc.entities)) if sc else None, tuple(sorted(sc.plants)) if sc else None,
     )
 
     def _compute():
@@ -2040,7 +2040,7 @@ def v1_cogs_workspace_overview(
     sc = financial_scope(actor, country=None if country == "ALL" else country)
     cache_key = (
         period, country, currency, product_ipc,
-        actor.role_id, tuple(sorted(sc.countries)), tuple(sorted(sc.entities)), tuple(sorted(sc.plants)),
+        actor.role_id, tuple(sorted(sc.entities)) if sc else None, tuple(sorted(sc.plants)) if sc else None,
     )
     return cached_read(
         "cogs_overview",
@@ -2125,7 +2125,7 @@ def v1_cogs_phase_transition_intel(
     sc = financial_scope(actor, country=None if country == "ALL" else country)
     cache_key = (
         period, country,
-        tuple(sorted(sc.countries)), tuple(sorted(sc.entities)), tuple(sorted(sc.plants)),
+        tuple(sorted(sc.entities)) if sc else None, tuple(sorted(sc.plants)) if sc else None,
     )
     return cached_read(
         "cogs_phase_transition",
@@ -2288,7 +2288,7 @@ def v1_inv_workspace_overview(
     sc = financial_scope(actor, country=None if country == "ALL" else country)
     cache_key = (
         period, country, currency,
-        actor.role_id, tuple(sorted(sc.countries)), tuple(sorted(sc.entities)), tuple(sorted(sc.plants)),
+        actor.role_id, tuple(sorted(sc.entities)) if sc else None, tuple(sorted(sc.plants)) if sc else None,
     )
     return cached_read(
         "inv_overview",

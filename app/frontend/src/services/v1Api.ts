@@ -166,6 +166,7 @@ export const v1Api = {
       method: 'POST',
       body: JSON.stringify({ target_role }),
     });
+    setSessionToken(out.session_token);
     return out;
   },
 

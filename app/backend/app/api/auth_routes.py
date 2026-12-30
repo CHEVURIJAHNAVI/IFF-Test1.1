@@ -224,7 +224,7 @@ def switch_workspace(
             detail="Workspace switching requires an authenticated session token and only allows switching to roles explicitly assigned to your account.",
         )
     switched = switch_session_workspace(session_token=token, target_role_name=req.target_role)
-    updated_actor = resolve_actor_from_token(token, correlation_id=actor.correlation_id)
+    updated_actor = resolve_actor_from_token(switched["session_token"], correlation_id=actor.correlation_id)
     return {**switched, "actor": _actor_payload(updated_actor)}
 
 

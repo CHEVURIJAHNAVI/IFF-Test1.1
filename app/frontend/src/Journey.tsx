@@ -93,10 +93,11 @@ function List({rows,draw,empty='No matching records for this scope.'}:{rows:Row[
 }
 export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,native,selectRun}:Props){
  const reviewer=actor.active_role_id==='ROLE-REVIEW'
- const [response,set]=useState<Row>(),[error,fail]=useState(''),[busy,wait]=useState(false),[revision,refresh]=useState(0)
+ const [response,set]=useState<Row>(),[extra,setExtra]=useState<any>(),[reserve,setReserve]=useState<any>(),[error,fail]=useState(''),[busy,wait]=useState(false),[revision,refresh]=useState(0)
  const [note,write]=useState(''),[query,search]=useState(''),[snapshot,show]=useState<Row>(),[notice,tell]=useState('')
  const ipc=item?.ipc||''
  const key=page+tab
+ const needsExtra=['reports1','reconciliation2','reconciliation3','country1','policies3','exceptions1','optimization3'].includes(key)
  useEffect(()=>{
   if(!['overview','reports','inventory'].includes(page))return
   const timer=window.setInterval(()=>{if(!document.hidden)refresh(v=>v+1)},60000)
@@ -109,22 +110,23 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
     v1Api.desk(period,country,ipc),
     v1Api.receipts(period,country).catch(()=>[]),
    ])
-   if(live)set(prev=>({...prev,...d,receipts,checked:new Date().toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}))
+   if(live)set({...d,receipts,checked:new Date().toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})})
   }
   loadBase().catch(e=>{if(live)fail(e.message)})
   return ()=>{live=false}
  },[revision,period,country,ipc])
  useEffect(()=>{
   let live=true
+  setExtra(undefined)
   const loadExtra=async()=>{
-   const [extra,inventory]=await Promise.all([
+   const [ex,inventory]=await Promise.all([
     key==='reports1'?v1Api.reportsCatalog(period,runId):key==='reconciliation2'?v1Api.parallelReconciliation({period,...(country==='ALL'?{}:{country})}):
     key==='reconciliation3'||key==='country1'?v1Api.countryBridge(period,undefined,'ALL',undefined,currency):
     key==='policies3'||key==='exceptions1'||key==='optimization3'?v1Api.workflowItems(period):
     page==='overview'?v1Api.workspaceIntelligence({period,country,currency}):null,
     page==='overview'&&!reviewer?v1Api.invWorkspaceOverview({period,country,currency}).catch(()=>null):null
    ])
-   if(live)set(prev=>({...prev,extra,reserve:inventory?.summary?.cost_layer_tp_adjustment}))
+   if(live){setExtra(ex);setReserve(inventory?.summary?.cost_layer_tp_adjustment)}
   }
   loadExtra().catch(e=>{if(live)fail(e.message)})
   return ()=>{live=false}
@@ -145,8 +147,8 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
  const matches=(r:Row)=>Object.values(r).join(' ').toLowerCase().includes(query.trim().toLowerCase())
  const feedback=<>{error&&<div role="alert" className="warn">{error} {press('Retry',()=>{fail('');refresh(i=>i+1)})}</div>}{notice&&<p role="status" className="ok">{notice}</p>}{busy&&<p role="status">Processing…</p>}</>
  const data=response
- if(!data)return <div className="desk">{feedback}{!error&&<p role="status">Checking financial records…</p>}</div>
- const {issues,runs,events,receipts,extra,blocks,mfr,history}=data
+ if(!data||!data.issues||(needsExtra&&!extra))return <div className="desk">{feedback}{!error&&<p role="status">Checking financial records…</p>}</div>
+ const {issues,runs,events,receipts,blocks,mfr,history}=data
  const open=issues.filter((r:Row)=>r.status==='OPEN')
  const pending=runs.filter((r:Row)=>r.status==='SUBMITTED')
  const prior=receipts.filter((r:Row)=>r.valid_from.slice(0,7)<period)
@@ -165,7 +167,7 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
  const status=(row:Row)=>row?.stale_flag?'Recalculate':row?.status||'Review applicability'
  function home(){
   if(reviewer)return <>{box('Awaiting controller review',<><p>{pending.length} submitted packages across all entities</p>{jump('Review submissions','reports',2)}</>)}{box('Reporting controls',checks)}{native(0)}</>
-  return <AnalystHome data={data!} period={period} country={country} currency={currency} go={go} pick={pick} evidence={()=>native(0)}/>
+  return <AnalystHome data={{...data!,extra,reserve}} period={period} country={country} currency={currency} go={go} pick={pick} evidence={()=>native(0)}/>
  }
  function packages(){
   const decide=(kind:string,r:Row)=>run(()=>v1Api.deskAct({kind,period,subject:r.run_id,note}),kind==='SUBMIT'?'Submitted for independent review.':kind==='HANDOVER'||kind==='ACKNOWLEDGE'?'Internal handover updated.':'Decision recorded. Recalculate to prepare a new version.')

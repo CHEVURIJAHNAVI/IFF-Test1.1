@@ -735,43 +735,92 @@ def v1_country_bridge(
     actor: ActorContext = Depends(get_actor_context),
 ) -> Dict[str, Any]:
     from app.core.decimal_utils import D, d_str
+    from app.core.read_cache import cached_read
     from app.domains.context.semantic_model import convert_currency
 
     require_permission(actor, "financial.country_performance.read")
     enforce_country_scope(actor, country)
+
+    def _compute():
+        try:
+            res = compute_country_profitability_bridge(period=period, run_id=run_id, allocation_mode=allocation_mode, persist=False)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        scoped = filter_scoped_rows(actor, res.get("country_rows", []))
+        if country and country.upper() != "ALL":
+            scoped = [r for r in scoped if str(r.get("country", "")).upper() == country.upper()]
+        tc = str(currency or "USD").upper()
+        if tc != "USD":
+            fx = D(convert_currency(amount="1", from_currency="USD", to_currency=tc, period=period).get("rate", "1"))
+            res["currency"] = tc
+            res["fx_rate"] = d_str(fx, 6)
+            converted_rows = []
+            for r in scoped:
+                rc = dict(r)
+                for mf in ("reported_profit", "tp_adjustment", "external_duties_non_eliminable", "extra_tp_duty", "normalized_profit"):
+                    if mf in rc and rc[mf] is not None:
+                        rc[mf] = d_str(D(str(rc[mf])) * fx, 2)
+                rc["currency"] = tc
+                converted_rows.append(rc)
+            scoped = converted_rows
+            gt = dict(res.get("group_totals") or {})
+            for gk in ("total_reported_profit", "net_tp_adjustment", "total_external_duties_non_eliminable", "total_normalized_profit"):
+                if gk in gt and gt[gk] is not None:
+                    gt[gk] = d_str(D(str(gt[gk])) * fx, 2)
+            res["group_totals"] = gt
+            gc = dict(res.get("group_consolidation") or {})
+            if gc.get("bridge_gp") is not None:
+                gc["bridge_gp"] = d_str(D(str(gc["bridge_gp"])) * fx, 2)
+            res["group_consolidation"] = gc
+        res["country_rows"] = scoped
+        res["scoped_access"] = not actor.is_global_countries()
+        return res
+
+    cache_key = (
+        period, run_id, allocation_mode, country, currency,
+        actor.role_id, tuple(sorted(actor.allowed_countries)), tuple(sorted(actor.allowed_entities)),
+    )
+    return cached_read("country_bridge", cache_key, _compute)
+
+
+@v1_router.get("/country/products")
+def v1_country_products(
+    period: str = Query(default="2025-12"),
+    fg_ipc: Optional[str] = Query(default=None),
+    actor: ActorContext = Depends(get_actor_context),
+) -> Dict[str, Any]:
+    from app.core.read_cache import cached_read
+    from app.domains.finance.country_engine import get_product_profitability_journey
+
+    require_permission(actor, "financial.country_performance.read")
+    allowed_c = None if actor.is_global_countries() else set(actor.allowed_countries)
+    cache_key = (period, fg_ipc, tuple(sorted(allowed_c)) if allowed_c is not None else None)
+    return cached_read(
+        "country_products",
+        cache_key,
+        lambda: get_product_profitability_journey(period=period, fg_ipc=fg_ipc, allowed_countries=allowed_c),
+    )
+
+
+class CountryValidateRequest(BaseModel):
+    period: str = "2025-12"
+    country: str = "ALL"
+    comment: str = ""
+
+
+@v1_router.post("/country/validate")
+def v1_country_validate(req: CountryValidateRequest, actor: ActorContext = Depends(get_actor_context)) -> Dict[str, Any]:
+    from app.domains.finance.country_engine import validate_country_profitability
+
+    require_any_permission(actor, "financial.country_performance.read", "financial.normalization.calculate")
+    if req.country != "ALL":
+        enforce_country_scope(actor, req.country)
     try:
-        res = compute_country_profitability_bridge(period=period, run_id=run_id, allocation_mode=allocation_mode, persist=False)
+        return validate_country_profitability(
+            period=req.period, country=req.country, actor_id=actor.user_id, comment=req.comment,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    scoped = filter_scoped_rows(actor, res.get("country_rows", []))
-    if country and country.upper() != "ALL":
-        scoped = [r for r in scoped if str(r.get("country", "")).upper() == country.upper()]
-    tc = str(currency or "USD").upper()
-    if tc != "USD":
-        fx = D(convert_currency(amount="1", from_currency="USD", to_currency=tc, period=period).get("rate", "1"))
-        res["currency"] = tc
-        res["fx_rate"] = d_str(fx, 6)
-        converted_rows = []
-        for r in scoped:
-            rc = dict(r)
-            for mf in ("reported_profit", "tp_adjustment", "external_duties_non_eliminable", "extra_tp_duty", "normalized_profit"):
-                if mf in rc and rc[mf] is not None:
-                    rc[mf] = d_str(D(str(rc[mf])) * fx, 2)
-            rc["currency"] = tc
-            converted_rows.append(rc)
-        scoped = converted_rows
-        gt = dict(res.get("group_totals") or {})
-        for gk in ("total_reported_profit", "net_tp_adjustment", "total_external_duties_non_eliminable", "total_normalized_profit"):
-            if gk in gt and gt[gk] is not None:
-                gt[gk] = d_str(D(str(gt[gk])) * fx, 2)
-        res["group_totals"] = gt
-        gc = dict(res.get("group_consolidation") or {})
-        if gc.get("bridge_gp") is not None:
-            gc["bridge_gp"] = d_str(D(str(gc["bridge_gp"])) * fx, 2)
-        res["group_consolidation"] = gc
-    res["country_rows"] = scoped
-    res["scoped_access"] = not actor.is_global_countries()
-    return res
 
 
 @v1_router.post("/country/bilateral-check")

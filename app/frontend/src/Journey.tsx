@@ -97,7 +97,7 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
  const [note,write]=useState(''),[query,search]=useState(''),[snapshot,show]=useState<Row>(),[notice,tell]=useState('')
  const ipc=item?.ipc||''
  const key=page+tab
- const needsExtra=['reports1','reconciliation2','reconciliation3','country1','policies3','exceptions1','optimization3'].includes(key)
+ const needsExtra=['reports1','reconciliation2','reconciliation3','policies3','exceptions1','optimization3'].includes(key)
  useEffect(()=>{
   if(!['overview','reports','inventory'].includes(page))return
   const timer=window.setInterval(()=>{if(!document.hidden)refresh(v=>v+1)},60000)
@@ -121,7 +121,7 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
   const loadExtra=async()=>{
    const [ex,inventory]=await Promise.all([
     key==='reports1'?v1Api.reportsCatalog(period,runId):key==='reconciliation2'?v1Api.parallelReconciliation({period,...(country==='ALL'?{}:{country})}):
-    key==='reconciliation3'||key==='country1'?v1Api.countryBridge(period,undefined,'ALL',undefined,currency):
+    key==='reconciliation3'?v1Api.countryBridge(period,undefined,'ALL',undefined,currency):
     key==='policies3'||key==='exceptions1'||key==='optimization3'?v1Api.workflowItems(period):
     page==='overview'?v1Api.workspaceIntelligence({period,country,currency}):null,
     page==='overview'&&!reviewer?v1Api.invWorkspaceOverview({period,country,currency}).catch(()=>null):null
@@ -239,12 +239,12 @@ export function Desk({runId,actor,period,country,currency,page,tab,item,pick,go,
    case 'cogs1':return native(1)
    case 'cogs2':return native(2)
    case 'inventory0':case 'inventory1':case 'inventory2':case 'inventory3':return native(tab)
-   case 'country1':case 'reconciliation3':return box('Group allocation and consolidation',<>
+   case 'country0':case 'country1':case 'country2':return native(tab)
+   case 'reconciliation3':return box('Group allocation and consolidation',<>
     <p>{extra.group_totals.net_to_zero_verified?'Internal adjustments balance across the group.':'Group balance requires investigation.'} External duties are shown separately.</p>
     <List rows={extra.country_rows} draw={r=><div className="line"><div><b>{r.entity_id}</b><p>External duties {n(r.external_duties_non_eliminable)}</p></div><span>{n(r.reported_profit)} → {n(r.normalized_profit)} {r.currency}</span><b>TP {n(r.tp_adjustment)}</b></div>}/>
     <Facts data={extra.group_totals}/>{jump('Investigate differences','reconciliation',1)}
    </>)
-   case 'country2':return box('External sales by finished product',<>{filter}<List rows={data.products.filter(matches)} draw={r=><div className="line"><b>{r.fg_ipc} · {r.entity_id}</b><p>Revenue {n(r.revenue)} · Standard cost {n(r.cost)} {r.currency}</p><button className="link" onClick={()=>{pick({ipc:r.fg_ipc});go('impact',1)}}>Inspect BOM →</button></div>}/>{country!=='ALL'&&<p>Sales are grouped by billing entity. A manufacturing country may have no external billing.</p>}</>)
    case 'reconciliation2':return box('Parallel Finance workbook comparison',<>
     <p>{extra.matched_within_tolerance} of {extra.total_rows} within tolerance · {extra.out_of_tolerance_count} differences. Uses imported Finance reference cells.</p>
     <List rows={[...extra.comparisons].sort((a,b)=>Number(b.absolute_diff)-Number(a.absolute_diff))} draw={r=><details><summary>{r.entity_id} · {r.component} · {n(r.expected_amount)} → {n(r.calculated_amount)} · {nice(r.status)}</summary><Facts data={r}/></details>}/>{jump('Manage issues','exceptions')}

@@ -266,6 +266,13 @@ export const v1Api = {
     if (currency) qs.set('currency', currency);
     return req<any>(`/api/v1/country/bridge?${qs.toString()}`);
   },
+  countryProducts: (period: string, fg_ipc?: string) => {
+    const qs = new URLSearchParams({ period });
+    if (fg_ipc) qs.set('fg_ipc', fg_ipc);
+    return req<any>(`/api/v1/country/products?${qs.toString()}`);
+  },
+  countryValidate: (body: { period: string; country: string; comment?: string }) =>
+    req<any>('/api/v1/country/validate', { method: 'POST', body: JSON.stringify(body) }),
   bilateralCheck: (body: any) => req<any>('/api/v1/country/bilateral-check', { method: 'POST', body: JSON.stringify(body) }),
 
   listRuns: (period?: string) => req<any>(`/api/v1/close/runs${period ? `?period=${encodeURIComponent(period)}` : ''}`),
